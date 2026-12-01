@@ -80,7 +80,7 @@
   };
 
   /* Client table */
-  const st = { q: '', s: '', p: '', m: '', so: 'name', page: 1, view: 'table', narrow: false, open: new Set(), all: false, tab: 'Overview', cur: null };
+  const st = { q: '', s: '', p: '', m: '', so: 'name', page: 1, view: 'table', narrow: false, open: new Set(), all: false, tab: 'Overview', cur: null, cf: '', cs: '' };
   const filtered = () => {
     const q = st.q.trim().toLowerCase();
     const r = C.filter((c) => (!q || [c.name, c.contact, c.email].some((x) => x.toLowerCase().includes(q))) && (!st.s || c.status === st.s) && (!st.p || c.plan === st.p) && (!st.m || c.manager === st.m));
@@ -138,7 +138,7 @@
 
   /* Whole-client view: one overlay, six tabs */
   const closeDetail = () => { const d = $('#detail'); if (d) d.remove(); st.cur = null; document.body.classList.remove('overflow-hidden'); };
-  const TABS = ['Overview', 'Campaigns', 'Leads', 'Creatives & approvals', 'Products & prices', 'Ad & social accounts'];
+  const TABS = ['Overview', 'Communication', 'Campaigns', 'Leads', 'Creatives & approvals', 'Products & prices', 'Ad & social accounts'];
   const row2 = (l, v) => `<div class="grid grid-cols-[96px_minmax(0,1fr)] gap-2 py-1.5 text-[13px]"><span class="text-mute">${l}</span><span class="min-w-0 break-words font-medium">${v}</span></div>`;
   const bar = (c) => { const p = c.budget ? Math.min(100, Math.round((c.spent / c.budget) * 100)) : 0; return `<div class="w-28"><div class="flex justify-between text-[11px] text-mute"><span>${L(c.spent)}</span><span>${p}%</span></div><div class="h-1.5 rounded-full bg-hov"><div class="h-1.5 rounded-full ${p >= 90 ? 'bg-[var(--red)]' : 'bg-brand'}" style="width:${p}%"></div></div></div>`; };
   const CHD = {
@@ -150,6 +150,7 @@
     ig: ['Instagram profile', 'instagram', 'connectSocial', (c) => c.ch.ig.handle || 'Not connected'],
   };
   const TAB = {
+    Communication: (c) => tlTab(c),
     Overview: (c) => { const s = S(c), post = c.scope === POST, todo = [['Business profile added', true], ...(post ? [['LinkedIn page access granted', c.ch.li.s === 'ok']] : [['Meta connected', c.ch.meta.s === 'ok'], ['Google Ads connected', c.ch.google.s === 'ok'], ['Products added', s.prods.length > 0]]), ['Service package set', true]],
         list = (a) => a.map(([t, ok]) => `<div class="flex items-center gap-2 text-[13px] ${ok ? '' : 'text-mute'}"><span class="${ok ? 'text-[var(--grn)]' : 'text-mute'}">${ic(ok ? 'circle-check' : 'circle', 'h-4 w-4')}</span>${t}</div>`).join('');
       return `<div class="grid gap-4 sm:grid-cols-2"><div><h3 class="mb-1 text-xs font-semibold text-mute">Details</h3><div class="divide-y divide-line">${row2('Service scope', c.scope)}${row2('Package', `${c.plan} (${inr(FEE[c.plan])}/month)`)}${row2('Client since', c.since)}${row2('Contact', c.contact)}${row2('Phone', c.phone)}${row2('Email', c.email)}${row2('Website', c.website)}</div>
@@ -169,7 +170,79 @@
         <p class="mt-2 break-words text-xs text-mute">${info(c)}</p><button class="${s === 'ok' ? 'btn-o' : 'btn-p'} mt-3" data-act="connect" data-id="${c.id}" data-ch="${k}">${s === 'ok' ? 'Update' : s === 'reconnect' ? 'Reconnect' : 'Connect'}</button></div>`; }).join('')}</div>
       <p class="mt-3 text-xs text-mute">Clients never share passwords. They log in on Meta or Google's own screen, or add our Business Manager or manager account as a partner.</p>`,
   };
-  const TABN = { Campaigns: (s) => s.camps.length, Leads: (s) => s.leads.length, 'Creatives & approvals': (s) => s.crs.length, 'Products & prices': (s) => s.prods.length };
+
+  /* Communication timeline: every meeting, message, approval and promise for one client, newest first */
+  const CT = { Meeting: ['users', '#7C5CBF'], WhatsApp: ['message-circle', '#2BB673'], Email: ['mail', '#3B82F6'], Feedback: ['message-square', '#F59E0B'], 'Requirement change': ['refresh-cw', '#E0650D'], Approval: ['circle-check', '#0D9488'], Commitment: ['handshake', '#DB2777'] };
+  const KEY = ['Requirement change', 'Commitment'];
+  const fdy = (i) => new Date(i + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const days = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  const ago = (i) => { const d = days(i, TODAY); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago'; };
+  const commState = (x) => (x.done ? ['Done', ''] : x.due && x.due < TODAY ? ['Overdue by ' + days(x.due, TODAY) + ' day' + (days(x.due, TODAY) > 1 ? 's' : ''), 'dn'] : x.due ? ['Due ' + fd(x.due), 'am'] : ['Open', 'am']);
+  const comms = (c) => D.comms.filter((x) => x.client === c.name).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const commMatch = (x) => { const q = st.cs.trim().toLowerCase(); return (!st.cf || x.type === st.cf) && (!q || [x.title, x.detail, x.change, x.by, x.via].some((v) => (v || '').toLowerCase().includes(q))); };
+  const entry = (x) => {
+    const [i, k] = CT[x.type], isC = x.type === 'Commitment', cs = isC ? commState(x) : null, dir = x.dir === 'in' ? 'From client' : x.dir === 'out' ? 'From us' : '';
+    return `<li class="flex min-w-0 gap-3"><div class="flex flex-col items-center"><div class="ico" style="--k:${k}">${ic(i)}</div><div class="w-px flex-1 bg-[var(--line)]"></div></div>
+      <div class="min-w-0 flex-1 pb-4"><div class="rounded-xl border border-line p-3 ${KEY.includes(x.type) ? 'border-l-4' : ''}" ${KEY.includes(x.type) ? `style="border-left-color:${k}"` : ''}>
+        <div class="flex flex-wrap items-center gap-1.5"><span class="chip" style="background:color-mix(in srgb,${k} 14%,var(--card));color:${k}">${x.type}</span>${x.via ? chip('via ' + x.via, 'g') : ''}${cs ? chip(cs[0], cs[1]) : ''}<span class="ml-auto whitespace-nowrap text-xs text-mute">${fdy(x.date)}</span></div>
+        <b class="mt-1.5 block break-words text-[13px]">${x.title}</b>
+        <p class="mt-1 break-words text-[13px] text-mute">${x.detail}</p>
+        ${x.change ? `<div class="mt-2 flex items-start gap-2 rounded-lg bg-soft px-2.5 py-1.5 text-[13px] font-medium"><span class="mt-0.5 text-[var(--or)]">${ic('arrow-right-left', 'h-3.5 w-3.5')}</span><span class="min-w-0 break-words">${x.change}</span></div>` : ''}
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-mute"><span>Logged by ${x.by}</span>${dir ? `<span>${dir}</span>` : ''}${isC && !x.done ? `<button class="btn-o ml-auto" data-act="commdone" data-cid="${x.id}">${ic('check', 'h-3.5 w-3.5')}Mark as done</button>` : ''}</div>
+      </div></div></li>`;
+  };
+  const tlList = (c) => {
+    const all = comms(c), rows = all.filter(commMatch);
+    if (!all.length) return empty('No communication logged for this client yet. Log the first meeting, message or commitment.');
+    if (!rows.length) return empty('Nothing matches this filter. Try another type or clear the search.');
+    let out = '', m = '';
+    rows.forEach((x) => { const mm = new Date(x.date + 'T00:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); if (mm !== m) { m = mm; out += `<li class="mb-2 mt-1 text-xs font-semibold text-mute">${mm}</li>`; } out += entry(x); });
+    return `<ol class="list-none">${out}</ol>`;
+  };
+  const tlTab = (c) => {
+    const all = comms(c), open = all.filter((x) => x.type === 'Commitment' && !x.done), late = open.filter((x) => x.due && x.due < TODAY).length, last = all[0],
+      stat = (l, v, sub = '') => `<div class="min-w-0 rounded-lg bg-bg p-2.5"><div class="truncate text-[11px] text-mute">${l}</div><div class="truncate text-base font-bold">${v}</div>${sub ? `<div class="truncate text-[11px] text-mute">${sub}</div>` : ''}</div>`,
+      types = Object.keys(CT), cnt = (t) => all.filter((x) => x.type === t).length,
+      pill = (v, l, n) => `<button data-act="cf" data-t="${v}" aria-pressed="${st.cf === v}" class="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${st.cf === v ? 'border-brand bg-brand text-white' : 'border-line text-mute hover:bg-hov hover:text-ink'}">${l}${n != null ? ` <span class="opacity-70">${n}</span>` : ''}</button>`;
+    return `${head('Communication timeline', `<button class="btn-p" data-act="comm" data-id="${c.id}">${ic('plus', 'h-3.5 w-3.5')}Log communication</button>`)}
+      <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">${stat('Interactions', all.length)}${stat('Last contact', last ? ago(last.date) : '-', last ? last.type : '')}${stat('Open commitments', open.length, late ? late + ' overdue' : 'None overdue')}${stat('Requirement changes', cnt('Requirement change'))}</div>
+      ${open.length ? `<div class="mb-3 rounded-xl border border-line p-3"><h4 class="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-mute">${ic('handshake', 'h-3.5 w-3.5')}Important commitments to follow up</h4><div class="space-y-1.5">${open.map((x) => { const s = commState(x); return `<div class="flex min-w-0 items-center gap-2 text-[13px]"><span class="min-w-0 flex-1 truncate"><b>${x.title}</b> <span class="text-xs text-mute">· ${x.dir === 'in' ? 'client to do' : 'we to do'}</span></span>${chip(s[0], s[1])}</div>`; }).join('')}</div></div>` : ''}
+      <div class="mb-3 flex flex-wrap items-center gap-2"><label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">${ic('search', 'h-3.5 w-3.5 shrink-0')}<input id="tq" aria-label="Search communication" placeholder="Search messages, decisions, changes" value="${st.cs.replace(/"/g, '&quot;')}" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none"></label></div>
+      <div class="mb-4 flex gap-1.5 overflow-x-auto pb-1">${pill('', 'All', all.length)}${types.map((t) => pill(t, t, cnt(t))).join('')}</div>
+      <div id="tl">${tlList(c)}</div>`;
+  };
+
+  /* Log communication form: built here so this tab works without any change to component/modals.js */
+  const saveComm = (c, d) => {
+    D.comms.unshift({ id: nextId(D.comms), client: c.name, type: d.type, via: ['Meeting', 'WhatsApp', 'Email'].includes(d.type) ? '' : d.via || '', date: d.date || TODAY, title: d.title, detail: d.detail, by: d.by, dir: '', change: d.type === 'Requirement change' ? d.change || '' : '', due: d.type === 'Commitment' ? d.due || '' : '', done: false });
+    st.cf = ''; st.cs = ''; st.tab = 'Communication'; A.toast('Saved to the communication timeline'); render(); detail(c.id);
+  };
+  const commForm = (c) => {
+    const old = $('#commform'); if (old) old.remove();
+    const inp = 'w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
+    const lab = (l, body, req, id = '', full = true) => `<label ${id ? `id="${id}"` : ''} class="block min-w-0 ${full ? 'sm:col-span-2' : ''}"><span class="mb-1 block text-xs font-medium text-mute">${l}${req ? ' *' : ''}</span>${body}</label>`;
+    const sel = (n, o, v) => `<select name="${n}" class="${inp} h-9">${o.map((y) => `<option ${y === v ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
+    const el = document.createElement('div');
+    el.id = 'commform'; el.className = 'fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-3 sm:p-6';
+    el.innerHTML = `<form role="dialog" aria-modal="true" aria-label="Log communication" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
+      <div class="flex items-center justify-between border-b border-line px-4 py-3"><h2 class="truncate text-base font-semibold">Log communication · ${c.name}</h2><button type="button" data-cclose aria-label="Close" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-hov">${ic('x')}</button></div>
+      <div class="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2">
+        ${lab('Type', sel('type', Object.keys(CT), 'Meeting'), 1, '', false)}${lab('Date', `<input name="date" type="date" required value="${TODAY}" class="${inp} h-9">`, 1, '', false)}
+        ${lab('Through', sel('via', ['', 'WhatsApp', 'Email', 'Call', 'Meeting'], ''), 0, 'f-via', false)}${lab('Logged by', sel('by', A.team, 'John Doe'), 0, '', false)}
+        ${lab('Summary line', `<input name="title" required class="${inp} h-9" placeholder="e.g. Client asked to increase budget">`, 1)}
+        ${lab('Details: what was said or agreed', `<textarea name="detail" rows="3" required class="${inp} resize-none py-2"></textarea>`, 1)}
+        ${lab('What changed', `<input name="change" class="${inp} h-9" placeholder="e.g. Budget ₹2.5L → ₹3L">`, 0, 'f-change')}
+        ${lab('Due date', `<input name="due" type="date" class="${inp} h-9">`, 0, 'f-due', false)}</div>
+      <div class="flex justify-end gap-2 border-t border-line px-4 py-3"><button type="button" data-cclose class="h-9 rounded-lg border border-line px-4 font-medium hover:bg-hov">Cancel</button><button class="h-9 rounded-lg bg-brand px-4 font-semibold text-white">Save to timeline</button></div></form>`;
+    const fm = el.querySelector('form'), sync = () => { const t = fm.elements.type.value; $('#f-via').style.display = ['Meeting', 'WhatsApp', 'Email'].includes(t) ? 'none' : ''; $('#f-change').style.display = t === 'Requirement change' ? '' : 'none'; $('#f-due').style.display = t === 'Commitment' ? '' : 'none'; };
+    document.body.append(el); sync();
+    fm.elements.type.addEventListener('change', sync);
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-cclose]')) el.remove(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); el.remove(); } });
+    fm.addEventListener('submit', (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(fm)); el.remove(); saveComm(c, d); });
+    A.icons(); fm.elements.title.focus();
+  };
+  const TABN = { Communication: (s, c) => D.comms.filter((x) => x.client === c.name).length, Campaigns: (s) => s.camps.length, Leads: (s) => s.leads.length, 'Creatives & approvals': (s) => s.crs.length, 'Products & prices': (s) => s.prods.length };
 
   function detail(id, tab) {
     const c = find(id); if (!c) return;
@@ -182,7 +255,7 @@
     el.innerHTML = `<aside role="dialog" aria-modal="true" aria-label="Client details" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
       <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="av h-10 w-10 text-xs">${AV(c.name)}</div><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${c.name}</h2><span class="block truncate text-xs text-mute">${c.ind} · ${c.scope} · ${c.plan} · ${c.manager}</span></div>${sc(c.status)}<button data-close aria-label="Close" class="ibtn">${ic('x', 'h-4 w-4')}</button></div>
       <div class="grid shrink-0 grid-cols-2 gap-2 border-b border-line p-3 sm:grid-cols-3 lg:grid-cols-6">${stat('Campaigns', s.camps.length)}${stat('Ad spend', L(s.spend))}${stat('Leads', s.leadN)}${stat('Products', s.prods.length)}${stat('Outdated creatives', s.out)}${stat('Pending payment', c.pending ? inr(c.pending) : 'None')}</div>
-      <div role="tablist" class="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 pt-2">${TABS.map((t) => `<button role="tab" aria-selected="${st.tab === t}" data-act="tab" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${st.tab === t ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t}${TABN[t] ? ` <span class="ml-0.5 text-[11px] text-mute">${TABN[t](s)}</span>` : ''}</button>`).join('')}</div>
+      <div role="tablist" class="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 pt-2">${TABS.map((t) => `<button role="tab" aria-selected="${st.tab === t}" data-act="tab" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${st.tab === t ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t}${TABN[t] ? ` <span class="ml-0.5 text-[11px] text-mute">${TABN[t](s, c)}</span>` : ''}</button>`).join('')}</div>
       <div class="scr min-h-0 flex-1 overflow-y-auto p-4">${TAB[st.tab](c)}</div>
       <div class="flex shrink-0 flex-wrap gap-2 border-t border-line p-3"><button class="btn-p" data-act="edit" data-id="${c.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="team" data-id="${c.id}">${ic('users', 'h-3.5 w-3.5')}Assign team</button><button class="btn-o" data-act="invite" data-id="${c.id}">${ic('mail', 'h-3.5 w-3.5')}Invite</button><button class="btn-o ml-auto" data-act="toggle" data-id="${c.id}">${c.status === 'Active' ? 'Deactivate' : 'Activate'}</button></div></aside>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
@@ -194,7 +267,10 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, c = find(b.dataset.id);
-    if (a === 'view') detail(b.dataset.id, 'Overview');
+    if (a === 'view') { st.cf = ''; st.cs = ''; detail(b.dataset.id, 'Overview'); }
+    else if (a === 'comm') commForm(c);
+    else if (a === 'cf') { st.cf = b.dataset.t; detail(st.cur); }
+    else if (a === 'commdone') { const x = D.comms.find((y) => y.id === +b.dataset.cid); if (x) { x.done = true; A.toast('Commitment marked as done'); detail(st.cur); } }
     else if (a === 'tab') { st.tab = b.dataset.tab; detail(st.cur); }
     else if (a === 'expand') { st.open.has(c.id) ? st.open.delete(c.id) : st.open.add(c.id); render(); }
     else if (a === 'price') { const p = D.products.find((x) => x.id === +b.dataset.pid); A.openForm('price', { id: p.id, product: `${p.name} (${p.client})`, current: p.offer ? `${inr(p.price)} (offer ${inr(p.offer)})` : inr(p.price), price: p.price, offer: p.offer || '', impact: 'Creatives using this product will be marked outdated and a task will be created for the designer.' }); }
@@ -207,6 +283,7 @@
     else if (a === 'clear') { Object.assign(st, { q: '', s: '', p: '', m: '', page: 1 }); $('#q').value = ''; ['fs', 'fp', 'fm'].forEach((i) => ($('#' + i).value = '')); render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) closeDetail(); });
+  document.addEventListener('input', (e) => { if (e.target.id !== 'tq' || !st.cur) return; st.cs = e.target.value; $('#tl').innerHTML = tlList(find(st.cur)); A.icons(); });
 
   /* Toolbar */
   const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });

@@ -32,6 +32,7 @@
     mk(12, 'Healthy Tiffin Launch', 'Royal Tiffin', 'Meta', 'Awareness', 30000, 29500, 76, '2026-08-01', '2026-08-20', 'Completed', [cr('Launch reel', 'ok')], 'Launch of daily tiffin plans.'),
   ];
   const find = (id) => C.find((c) => c.id === +id);
+  A.campaignsData = () => ({ rows: C, today: TODAY }); /* read by js/campaigns-ai.js */
   const TABS = ['All', 'Active', 'Pending approval', 'Scheduled', 'Paused', 'Draft', 'Completed'];
   $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
 
@@ -54,7 +55,7 @@
   const bar = (c) => { const p = pctOf(c); return `<div class="min-w-[110px]"><div class="flex justify-between gap-2 text-xs"><span class="truncate">${L(c.spent)}</span><span class="text-mute">${p}%</span></div><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-hov"><div class="h-full rounded-full ${p >= 90 ? 'bg-[var(--amb)]' : 'bg-brand'}" style="width:${Math.min(p, 100)}%"></div></div><div class="truncate text-[11px] text-mute">of ${L(c.budget)}</div></div>`; };
   const ib = (act, id, icon, label) => `<button class="ibtn" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon, 'h-3.5 w-3.5')}</button>`;
   const third = (c) => c.status === 'Active' ? ib('pause', c.id, 'pause', 'Pause') : c.status === 'Paused' ? ib('resume', c.id, 'play', 'Resume') : c.status === 'Draft' || c.status === 'Pending approval' ? ib('publish', c.id, 'rocket', 'Publish') : '';
-  const actions = (c) => ib('view', c.id, 'eye', 'View') + ib('edit', c.id, 'pencil', 'Edit') + third(c);
+  const actions = (c) => ib('view', c.id, 'eye', 'View') + ib('exp', c.id, 'flask-conical', 'Experiments') + ib('edit', c.id, 'pencil', 'Edit') + third(c);
   const warn = (c) => (attention(c) ? `<span class="shrink-0 text-[var(--amb)]" title="Needs attention">${ic('alert-triangle', 'h-3.5 w-3.5')}</span>` : '');
 
   const st = { tab: 'All', q: '', c: '', p: '', so: 'new', page: 1, view: 'table', narrow: false };
@@ -69,7 +70,7 @@
 
   function summary() {
     const act = C.filter((c) => c.status === 'Active'), sum = (a, k) => a.reduce((t, c) => t + c[k], 0);
-    const K = [['megaphone', 'Active campaigns', act.length], ['clock', 'Awaiting approval', C.filter((c) => c.status === 'Pending approval').length], ['wallet', 'Active budget', L(sum(act, 'budget'))], ['indian-rupee', 'Spent so far', L(sum(act, 'spent'))], ['users', 'Leads', sum(C, 'leads').toLocaleString('en-IN')]];
+    const K = [['megaphone', 'Active campaigns', act.length], ['clock', 'Awaiting approval', C.filter((c) => c.status === 'Pending approval').length], ['wallet', 'Active budget', L(sum(act, 'budget'))], ['indian-rupee', 'Spent so far', L(sum(act, 'spent'))], ['users', 'Leads', sum(C, 'leads').toLocaleString('en-IN')], ...(A.exp ? [['flask-conical', 'Experiments', A.exp.counts().running + ' running']] : [])];
     $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card flex min-w-0 items-center gap-2.5 p-3"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div>`).join('');
     const b = base();
     $('#tabs').innerHTML = TABS.map((t) => { const n = t === 'All' ? b.length : b.filter((c) => c.status === t).length, on = st.tab === t; return `<button role="tab" aria-selected="${on}" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${on ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t} <span class="ml-0.5 text-[11px] text-mute">${n}</span></button>`; }).join('');
@@ -117,12 +118,13 @@
       ? `<div class="rounded-lg bg-[var(--ambbg)] p-3 text-[13px] text-[var(--amb)]"><b class="flex items-center gap-1.5">${ic('alert-triangle', 'h-4 w-4')}Not ready to go live</b><ul class="mt-1 list-disc space-y-0.5 pl-5">${b.map((x) => `<li>${x}</li>`).join('')}</ul></div>`
       : `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--grnbg)] p-3 text-[13px] font-semibold text-[var(--grn)]">${ic('circle-check', 'h-4 w-4')}All creatives approved. Ready to go live.</div>`;
     const el = document.createElement('div');
-    el.id = 'detail'; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
+    el.id = 'detail'; el.dataset.cid = c.id; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
     el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Campaign details" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
       <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${c.name}</h2><span class="block truncate text-xs text-mute">${c.client}</span></div>${chip(c.status)}<button data-close aria-label="Close" class="ibtn">${ic('x', 'h-4 w-4')}</button></div>
       <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">${stat('Budget', L(c.budget))}${stat('Spent', L(c.spent) + ' (' + pctOf(c) + '%)')}${stat('Leads', c.leads)}${stat('Cost per lead', c.leads ? inr(Math.round(c.spent / c.leads)) : '-')}</div>
         ${ready}
+        ${A.exp ? A.exp.card(c) : ''}
         <div class="divide-y divide-line">${row('Platform', c.platform)}${row('Objective', c.objective)}${row('Schedule', range(c))}${row('Brief', c.brief || 'No brief added')}</div>
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Creatives</h3>${c.creatives.length ? `<div class="space-y-1.5">${c.creatives.map((x) => `<div class="flex min-w-0 items-center gap-2 text-[13px]"><span class="min-w-0 flex-1 truncate">${x.t}</span><span class="chip ${CRS[x.s][1]} shrink-0">${CRS[x.s][0]}</span></div>`).join('')}</div>` : '<p class="text-[13px] text-mute">No creatives yet. Upload one from the Create menu.</p>'}</div>
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Change log</h3><div class="space-y-2.5">${c.log.map(([who, what, when]) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand"></span><div class="min-w-0"><div class="break-words">${what}</div><div class="text-xs text-mute">${who}, ${when}</div></div></div>`).join('')}</div></div>
@@ -141,6 +143,7 @@
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, c = find(b.dataset.id);
     if (a === 'view') detail(c.id);
+    else if (a === 'exp') A.exp.open(c);
     else if (a === 'edit') A.openForm('campaignEdit', c);
     else if (a === 'pause') A.openForm('pause', { id: c.id, campaign: c.name });
     else if (a === 'publish' || a === 'resume') {
@@ -154,6 +157,9 @@
     else if (a === 'clear') { Object.assign(st, { tab: 'All', q: '', c: '', p: '', page: 1 }); $('#q').value = ''; $('#fc').value = ''; $('#fp').value = ''; render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) closeDetail(); });
+
+  /* Experiments changed (added, edited, winner marked): refresh the KPI, the list and the open popup */
+  document.addEventListener('exp:changed', () => { render(); const d = $('#detail'); if (d) detail(d.dataset.cid); });
 
   const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
   bind('#q', 'q', 'input'); bind('#fc', 'c'); bind('#fp', 'p'); bind('#so', 'so');

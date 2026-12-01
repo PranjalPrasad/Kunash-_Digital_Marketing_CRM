@@ -134,7 +134,7 @@
   }
   const tableRows = (d) => [['Client', 'Ad spend (INR lakh)', 'Leads', 'Cost per lead (INR)', 'Won', 'Conversion (%)'], ...d.rows.map((r) => [r.name, r.s.toFixed(2), Math.round(r.l), Math.round(r.cpl), Math.round(r.w), r.conv.toFixed(1)])];
 
-  function render() { D = calc(st); kpis(); combo(); donut(); table(); insights(); reports(); A.icons(); }
+  function render() { D = calc(st); kpis(); combo(); donut(); table(); insights(); reports(); if (A.exp) A.exp.reports($('#expsec'), st.c); A.icons(); }
 
   /* Events */
   document.addEventListener('click', (e) => {

@@ -37,7 +37,10 @@
     phone: '+91 9' + String(8000000000 + id * 7919317).slice(-9).replace(/(\d{4})(\d{5})/, '$1 $2'), email: name.split(' ')[0].toLowerCase() + '@example.com',
     log: log || [['System', 'Lead received from ' + source, fd(created)]],
   });
+  const KEY = 'adesk_leads_v1';
   let L = R.map((r, i) => mk(i + 1, r));
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved) && saved.length) L = saved; } catch (e) { /* ignore */ }
+  L.forEach((l) => { if (l.client && !A.clients.includes(l.client)) A.clients.push(l.client); });
   const find = (id) => L.find((l) => l.id === +id);
   const open = (l) => l.status !== 'Won' && l.status !== 'Lost';
   const due = (l) => open(l) && l.followup && l.followup <= TODAY;
@@ -58,7 +61,7 @@
 
   const st = { chip: 'All', q: '', c: '', s: '', a: '', view: 'board', page: 1, narrow: false };
   const CH = { All: () => true, 'Follow-up due': due, Unassigned: (l) => !l.owner && open(l), Hot: (l) => l.rating === 'Hot' && open(l) };
-  const base = () => { const q = st.q.trim().toLowerCase(); return L.filter((l) => (!q || [l.name, l.phone, l.email, l.client].some((x) => x.toLowerCase().includes(q))) && (!st.c || l.client === st.c) && (!st.s || l.source === st.s) && (!st.a || (st.a === 'Unassigned' ? !l.owner : l.owner === st.a))); };
+  const base = () => { const q = st.q.trim().toLowerCase(); return L.filter((l) => (!q || [l.name, l.phone, l.email, l.client, l.city || '', (l.answers || []).map((a) => a[1]).join(' ')].some((x) => x.toLowerCase().includes(q))) && (!st.c || l.client === st.c) && (!st.s || l.source === st.s) && (!st.a || (st.a === 'Unassigned' ? !l.owner : l.owner === st.a))); };
   const filtered = () => base().filter(CH[st.chip]).sort((a, b) => b.created.localeCompare(a.created) || b.id - a.id);
 
   function summary() {
@@ -71,11 +74,12 @@
 
   const card = (l) => `<div draggable="true" data-id="${l.id}" class="min-w-0 cursor-grab rounded-lg border border-line bg-card p-2.5 shadow-sm active:cursor-grabbing">
     <div class="flex items-center justify-between gap-2">${ratingChip(l.rating)}<span class="flex min-w-0 items-center gap-1 text-[11px] text-mute" title="${l.source}">${ic(SRC[l.source], 'h-3 w-3 shrink-0')}<span class="truncate">${l.source}</span></span></div>
-    <button data-act="view" data-id="${l.id}" class="mt-2 block w-full text-left"><b class="block truncate text-[13px]">${l.name}</b><span class="block truncate text-xs text-mute">${l.client}</span></button>
+    <button data-act="view" data-id="${l.id}" class="mt-2 block w-full text-left"><b class="block truncate text-[13px]">${l.name}</b><span class="block truncate text-xs text-mute">${l.client}${l.city ? ' · ' + l.city : ''}</span></button>
     <div class="mt-2 flex min-w-0 items-center justify-between gap-2"><div class="flex min-w-0 items-center gap-1.5">${ownerHtml(l)}</div>${fuChip(l)}</div>
     <div class="mt-2.5 flex items-center gap-1.5"><span class="min-w-0 flex-1 truncate text-xs font-semibold">${val(l.value)}</span>${lk('tel:' + l.phone.replace(/\s/g, ''), 'phone', 'Call')}${lk('https://wa.me/' + waDigits(l), 'message-circle', 'WhatsApp')}${nextOf(l) ? ib('next', l.id, 'arrow-right', 'Move to ' + nextOf(l)) : ''}</div></div>`;
 
   function render() {
+    try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* ignore */ }
     summary();
     const rows = filtered(), board = st.narrow || st.view === 'board';
     $('#vt').classList.toggle('hidden', st.narrow);
@@ -93,7 +97,7 @@
       const sl = rows.slice((st.page - 1) * PAGE, st.page * PAGE), from = (st.page - 1) * PAGE + 1;
       $('#list').innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[900px] text-[13px]"><thead><tr class="text-left text-xs text-mute"><th class="py-2 pl-3 pr-2 font-medium">Lead</th><th class="px-2 font-medium">Contact</th><th class="px-2 font-medium">Source</th><th class="px-2 font-medium">Interest</th><th class="px-2 font-medium">Owner</th><th class="px-2 font-medium">Follow-up</th><th class="px-2 font-medium">Status</th><th class="py-2 pl-2 pr-3 text-right font-medium">Actions</th></tr></thead><tbody>${sl.map((l) => `
         <tr class="border-t border-line hover:bg-hov/50"><td class="max-w-[220px] py-2 pl-3 pr-2"><b class="block truncate">${l.name}</b><span class="block truncate text-xs text-mute">${l.client} · ${val(l.value)}</span></td>
-          <td class="max-w-[180px] px-2"><span class="block truncate">${l.phone}</span><span class="block truncate text-xs text-mute">${l.email}</span></td>
+          <td class="max-w-[180px] px-2"><span class="block truncate">${l.phone}</span><span class="block truncate text-xs text-mute">${[l.email, l.city].filter(Boolean).join(' · ')}</span></td>
           <td class="whitespace-nowrap px-2 text-xs">${l.source}</td><td class="px-2">${ratingChip(l.rating)}</td>
           <td class="max-w-[150px] px-2"><div class="flex min-w-0 items-center gap-1.5">${ownerHtml(l)}</div></td><td class="px-2">${fuChip(l) || '<span class="text-xs text-mute">-</span>'}</td><td class="px-2">${stChip(l.status)}${l.status === 'Lost' && l.lost ? `<div class="truncate text-[11px] text-mute">${l.lost}</div>` : ''}</td>
           <td class="py-2 pl-2 pr-3"><div class="flex justify-end gap-1.5">${ib('view', l.id, 'eye', 'View')}${lk('tel:' + l.phone.replace(/\s/g, ''), 'phone', 'Call')}${nextOf(l) ? ib('next', l.id, 'arrow-right', 'Move to ' + nextOf(l)) : ''}</div></td></tr>`).join('')}</tbody></table></div>`;
@@ -117,7 +121,8 @@
         <div class="grid grid-cols-3 gap-1 rounded-lg bg-bg p-1 sm:grid-cols-5">${STATUS.map((s) => `<button data-act="status" data-id="${l.id}" data-s="${s}" class="truncate rounded-md px-1.5 py-1.5 text-xs font-medium ${l.status === s ? 'bg-card text-ink shadow-sm' : 'text-mute hover:text-ink'}">${s}</button>`).join('')}</div>
         ${warn}
         <div class="flex flex-wrap gap-2"><a class="btn-o" href="tel:${l.phone.replace(/\s/g, '')}">${ic('phone', 'h-3.5 w-3.5')}Call</a><a class="btn-o" target="_blank" rel="noopener" href="https://wa.me/${waDigits(l)}">${ic('message-circle', 'h-3.5 w-3.5')}WhatsApp</a><a class="btn-o" href="mailto:${l.email}">${ic('mail', 'h-3.5 w-3.5')}Email</a></div>
-        <div class="divide-y divide-line">${row('Phone', l.phone)}${row('Email', `<span class="break-all">${l.email}</span>`)}${row('Campaign', l.campaign || 'None')}${row('Source', l.source)}${row('Owner', l.owner || 'Unassigned')}${row('Follow-up', l.followup && open(l) ? fd(l.followup) : 'Not scheduled')}${row('Potential value', inr(l.value))}${row('Received', fd(l.created))}</div>
+        <div class="divide-y divide-line">${row('Phone', l.phone)}${row('Email', `<span class="break-all">${l.email || '-'}</span>`)}${l.city ? row('City', l.city) : ''}${row('Campaign', l.campaign || 'None')}${row('Source', l.source)}${row('Owner', l.owner || 'Unassigned')}${row('Follow-up', l.followup && open(l) ? fd(l.followup) : 'Not scheduled')}${row('Potential value', inr(l.value))}${row('Received', fd(l.created))}</div>
+        ${(l.answers || []).length ? `<div><h3 class="mb-1 text-xs font-semibold text-mute">Form answers</h3><div class="divide-y divide-line rounded-lg border border-line px-3">${l.answers.map(([k, v]) => `<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 py-1.5 text-[13px]"><span class="text-mute">${k}</span><span class="break-words font-medium">${v}</span></div>`).join('')}</div></div>` : ''}
         ${l.notes ? `<div><h3 class="mb-1 text-xs font-semibold text-mute">Notes</h3><p class="break-words text-[13px]">${l.notes}</p></div>` : ''}
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Activity</h3><div class="space-y-2.5">${l.log.map(([who, text, when]) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand"></span><div class="min-w-0"><div class="break-words">${text}</div><div class="text-xs text-mute">${who}, ${when}</div></div></div>`).join('')}</div></div>
       </div>
@@ -138,8 +143,8 @@
   /* CSV export of the filtered list */
   function exportCsv() {
     const rows = filtered(), esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const head = ['Name', 'Phone', 'Email', 'Client', 'Campaign', 'Source', 'Status', 'Interest', 'Owner', 'Value', 'Received', 'Follow-up'];
-    const csv = [head, ...rows.map((l) => [l.name, l.phone, l.email, l.client, l.campaign, l.source, l.status, l.rating, l.owner || 'Unassigned', l.value, l.created, l.followup])].map((r) => r.map(esc).join(',')).join('\n');
+    const head = ['Name', 'Phone', 'Email', 'Client', 'Campaign', 'Source', 'Status', 'Interest', 'Owner', 'Value', 'Received', 'Follow-up', 'City', 'Form answers'];
+    const csv = [head, ...rows.map((l) => [l.name, l.phone, l.email, l.client, l.campaign, l.source, l.status, l.rating, l.owner || 'Unassigned', l.value, l.created, l.followup, l.city || '', (l.answers || []).map((a) => a[0] + ': ' + a[1]).join(' | ')])].map((r) => r.map(esc).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'leads.csv'; document.body.append(a); a.click(); a.remove();
     A.toast(`Exported ${rows.length} leads`);
@@ -195,6 +200,26 @@
     else return;
     refresh(l ? l.id : undefined);
   });
+
+  /* Hook used by js/lead-import.js */
+  A.leadsApi = {
+    TODAY,
+    all: () => L,
+    addMany(list) {
+      let id = Math.max(0, ...L.map((x) => x.id));
+      const made = list.map((d) => {
+        if (d.client && !A.clients.includes(d.client)) A.clients.push(d.client);
+        const l = mk(++id, [d.name, d.client, d.campaign || '', d.source, 'New', d.rating, '', d.value || 0, d.created, d.followup || '', d.notes || ''],
+          [['System', 'Imported from ' + (d.file || 'file'), fd(d.created)]]);
+        l.phone = d.phone || l.phone; l.email = d.email || ''; l.city = d.city || ''; l.answers = d.answers || [];
+        return l;
+      });
+      L = made.concat(L);
+      $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
+      Object.assign(st, { chip: 'All', page: 1, c: '', s: '', a: '', q: '' }); $('#q').value = ''; ['fs', 'fa'].forEach((i) => ($('#' + i).value = '')); render();
+      return made.length;
+    },
+  };
 
   const cq = document.querySelector('.cq');
   new ResizeObserver(() => { const n = cq.clientWidth < 720; if (n !== st.narrow) { st.narrow = n; render(); } }).observe(cq);
