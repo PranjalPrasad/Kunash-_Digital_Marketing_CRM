@@ -37,24 +37,30 @@
             <h1 class="truncate text-xl font-bold">Campaigns</h1>
             <p class="text-xs text-mute sm:text-sm">Plan, publish and track campaigns. Only approved creatives can go live.</p>
           </div>
-          <div class="flex flex-wrap gap-2"><button class="btn-o" data-ai-open><i data-lucide="sparkles" class="h-3.5 w-3.5"></i>Ask AI</button><button class="btn-o" data-form="googleAd"><i data-lucide="search" class="h-3.5 w-3.5"></i>Run Google ad</button><button class="btn-o" data-form="waCampaign"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i>Run WhatsApp campaign</button><button class="btn-p" data-form="campaign"><i data-lucide="plus" class="h-3.5 w-3.5"></i>New campaign</button></div>
+          <div class="ph-actions"><button class="btn-o" data-ai-open><i data-lucide="sparkles" class="h-3.5 w-3.5 shrink-0"></i><span>Ask AI</span></button><button class="btn-o" data-form="googleAd"><i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i><span><em class="rn">Run </em>Google ad</span></button><button class="btn-o" data-form="waCampaign"><i data-lucide="message-circle" class="h-3.5 w-3.5 shrink-0"></i><span><em class="rn">Run </em>WhatsApp campaign</span></button><button class="btn-p" data-form="campaign"><i data-lucide="plus" class="h-3.5 w-3.5 shrink-0"></i><span>New campaign</span></button></div>
         </div>
 
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search campaigns" placeholder="Search by campaign or client" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search campaigns" placeholder="Search by campaign or client">
             </label>
+            <select id="fst" class="sel" aria-label="Status"></select>
             <select id="fc" class="sel" aria-label="Client"></select>
             <select id="fp" class="sel" aria-label="Platform"><option value="">All platforms</option><option>Meta</option><option>Google Ads</option><option>Meta + Google</option><option>WhatsApp</option><option>LinkedIn</option></select>
+            <select id="fo" class="sel" aria-label="Objective"><option value="">All objectives</option><option>Leads</option><option>Traffic</option><option>Sales</option><option>Awareness</option></select>
+            <select id="fbud" class="sel" aria-label="Budget used"><option value="">Any budget used</option><option value="low">Budget under 50%</option><option value="mid">Budget 50% to 89%</option><option value="high">Budget 90% or more</option></select>
+            <select id="fsch" class="sel" aria-label="Schedule"><option value="">Any schedule</option><option value="run">Running now</option><option value="up">Starting soon</option><option value="end">Ended</option><option value="none">Not scheduled</option></select>
+            <select id="fcr" class="sel" aria-label="Creatives"><option value="">Any creatives</option><option value="ok">All approved</option><option value="wait">Waiting for client</option><option value="attn">Outdated or changes asked</option><option value="none">No creatives</option></select>
+            <select id="flead" class="sel" aria-label="Leads"><option value="">Any leads</option><option value="has">Has leads</option><option value="none">No leads yet</option></select>
             <select id="so" class="sel" aria-label="Sort"><option value="new">Sort: Newest</option><option value="name">Sort: Name</option><option value="budget">Sort: Budget</option><option value="spent">Sort: Spend</option><option value="leads">Sort: Leads</option></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
-              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
+              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="list" class="min-w-0"></div>

@@ -58,10 +58,15 @@
   const actions = (c) => ib('view', c.id, 'eye', 'View') + ib('exp', c.id, 'flask-conical', 'Experiments') + ib('edit', c.id, 'pencil', 'Edit') + third(c);
   const warn = (c) => (attention(c) ? `<span class="shrink-0 text-[var(--amb)]" title="Needs attention">${ic('alert-triangle', 'h-3.5 w-3.5')}</span>` : '');
 
-  const st = { tab: 'All', q: '', c: '', p: '', so: 'new', page: 1, view: 'table', narrow: false };
+  const st = { tab: 'All', q: '', c: '', p: '', o: '', bud: '', sch: '', cr: '', lead: '', so: 'new', page: 1, view: 'table', narrow: false };
+  const FILT = { c: ['fc', 'Client'], p: ['fp', 'Platform'], o: ['fo', 'Objective'], bud: ['fbud', 'Budget used'], sch: ['fsch', 'Schedule'], cr: ['fcr', 'Creatives'], lead: ['flead', 'Leads'] };
+  const sched = (c) => (!c.start ? 'none' : c.start > TODAY ? 'up' : c.end && c.end < TODAY ? 'end' : 'run');
+  const crs = (c) => (!c.creatives.length ? 'none' : c.creatives.some((x) => x.s === 'out' || x.s === 'chg') ? 'attn' : c.creatives.some((x) => x.s === 'wait') ? 'wait' : 'ok');
+  const budBand = (c) => { const p = pctOf(c); return p >= 90 ? 'high' : p >= 50 ? 'mid' : 'low'; };
   function base() {
     const q = st.q.trim().toLowerCase();
-    return C.filter((c) => (!q || c.name.toLowerCase().includes(q) || c.client.toLowerCase().includes(q)) && (!st.c || c.client === st.c) && (!st.p || c.platform === st.p));
+    return C.filter((c) => (!q || c.name.toLowerCase().includes(q) || c.client.toLowerCase().includes(q)) && (!st.c || c.client === st.c) && (!st.p || c.platform === st.p) && (!st.o || c.objective === st.o)
+      && (!st.bud || budBand(c) === st.bud) && (!st.sch || sched(c) === st.sch) && (!st.cr || crs(c) === st.cr) && (!st.lead || (st.lead === 'has' ? c.leads > 0 : c.leads === 0)));
   }
   function filtered() {
     const by = { new: (a, b) => b.id - a.id, name: (a, b) => a.name.localeCompare(b.name), budget: (a, b) => b.budget - a.budget, spent: (a, b) => b.spent - a.spent, leads: (a, b) => b.leads - a.leads };
@@ -71,10 +76,17 @@
   function summary() {
     const act = C.filter((c) => c.status === 'Active'), sum = (a, k) => a.reduce((t, c) => t + c[k], 0);
     const K = [['megaphone', 'Active campaigns', act.length], ['clock', 'Awaiting approval', C.filter((c) => c.status === 'Pending approval').length], ['wallet', 'Active budget', L(sum(act, 'budget'))], ['indian-rupee', 'Spent so far', L(sum(act, 'spent'))], ['users', 'Leads', sum(C, 'leads').toLocaleString('en-IN')], ...(A.exp ? [['flask-conical', 'Experiments', A.exp.counts().running + ' running']] : [])];
-    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card flex min-w-0 items-center gap-2.5 p-3"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div>`).join('');
+    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
     const b = base();
-    $('#tabs').innerHTML = TABS.map((t) => { const n = t === 'All' ? b.length : b.filter((c) => c.status === t).length, on = st.tab === t; return `<button role="tab" aria-selected="${on}" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${on ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t} <span class="ml-0.5 text-[11px] text-mute">${n}</span></button>`; }).join('');
+    $('#fst').innerHTML = TABS.map((t) => `<option value="${t}" ${st.tab === t ? 'selected' : ''}>${t === 'All' ? 'All status' : t} (${t === 'All' ? b.length : b.filter((c) => c.status === t).length})</option>`).join('');
+    filterUI();
   }
+
+  /* Show the Clear button only while something is filtered */
+  function filterUI() {
+    $('#fclr').classList.toggle('hidden', !(st.q || st.tab !== 'All' || Object.keys(FILT).some((k) => st[k])));
+  }
+  const fclear = () => { Object.keys(FILT).forEach((k) => { st[k] = ''; $('#' + FILT[k][0]).value = ''; }); st.page = 1; };
 
   function render() {
     summary();
@@ -112,24 +124,24 @@
     const c = find(id); if (!c) return;
     closeDetail();
     const row = (l, v) => `<div class="grid grid-cols-[88px_minmax(0,1fr)] gap-2 py-1.5 text-[13px]"><span class="text-mute">${l}</span><span class="min-w-0 break-words font-medium">${v}</span></div>`;
-    const stat = (l, v) => `<div class="min-w-0 rounded-lg bg-bg p-2.5"><div class="truncate text-[11px] text-mute">${l}</div><div class="truncate text-base font-bold">${v}</div></div>`;
+    const stat = (l, v) => `<div class="ov-stat"><small>${l}</small><b>${v}</b></div>`;
     const b = blockers(c), live = c.status !== 'Completed';
     const ready = !live ? '' : b.length
-      ? `<div class="rounded-lg bg-[var(--ambbg)] p-3 text-[13px] text-[var(--amb)]"><b class="flex items-center gap-1.5">${ic('alert-triangle', 'h-4 w-4')}Not ready to go live</b><ul class="mt-1 list-disc space-y-0.5 pl-5">${b.map((x) => `<li>${x}</li>`).join('')}</ul></div>`
-      : `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--grnbg)] p-3 text-[13px] font-semibold text-[var(--grn)]">${ic('circle-check', 'h-4 w-4')}All creatives approved. Ready to go live.</div>`;
+      ? `<div class="rounded-xl bg-[var(--ambbg)] p-3 text-[13px] text-[var(--amb)]"><b class="flex items-center gap-1.5">${ic('alert-triangle', 'h-4 w-4')}Not ready to go live</b><ul class="mt-1 list-disc space-y-0.5 pl-5">${b.map((x) => `<li>${x}</li>`).join('')}</ul></div>`
+      : `<div class="flex items-center gap-1.5 rounded-xl bg-[var(--grnbg)] p-3 text-[13px] font-semibold text-[var(--grn)]">${ic('circle-check', 'h-4 w-4')}All creatives approved. Ready to go live.</div>`;
     const el = document.createElement('div');
-    el.id = 'detail'; el.dataset.cid = c.id; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Campaign details" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${c.name}</h2><span class="block truncate text-xs text-mute">${c.client}</span></div>${chip(c.status)}<button data-close aria-label="Close" class="ibtn">${ic('x', 'h-4 w-4')}</button></div>
-      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">${stat('Budget', L(c.budget))}${stat('Spent', L(c.spent) + ' (' + pctOf(c) + '%)')}${stat('Leads', c.leads)}${stat('Cost per lead', c.leads ? inr(Math.round(c.spent / c.leads)) : '-')}</div>
+    el.id = 'detail'; el.dataset.cid = c.id; el.className = 'ov';
+    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Campaign details" class="ov-box">
+      <div class="ov-h"><div class="min-w-0 flex-1"><h2>${c.name}</h2><span class="block truncate text-xs text-mute">${c.client}</span></div>${chip(c.status)}<button data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="ov-b space-y-4">
+        <div class="ov-st4">${stat('Budget', L(c.budget))}${stat('Spent', L(c.spent) + ' (' + pctOf(c) + '%)')}${stat('Leads', c.leads)}${stat('Cost per lead', c.leads ? inr(Math.round(c.spent / c.leads)) : '-')}</div>
         ${ready}
         ${A.exp ? A.exp.card(c) : ''}
         <div class="divide-y divide-line">${row('Platform', c.platform)}${row('Objective', c.objective)}${row('Schedule', range(c))}${row('Brief', c.brief || 'No brief added')}</div>
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Creatives</h3>${c.creatives.length ? `<div class="space-y-1.5">${c.creatives.map((x) => `<div class="flex min-w-0 items-center gap-2 text-[13px]"><span class="min-w-0 flex-1 truncate">${x.t}</span><span class="chip ${CRS[x.s][1]} shrink-0">${CRS[x.s][0]}</span></div>`).join('')}</div>` : '<p class="text-[13px] text-mute">No creatives yet. Upload one from the Create menu.</p>'}</div>
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Change log</h3><div class="space-y-2.5">${c.log.map(([who, what, when]) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand"></span><div class="min-w-0"><div class="break-words">${what}</div><div class="text-xs text-mute">${who}, ${when}</div></div></div>`).join('')}</div></div>
       </div>
-      <div class="flex shrink-0 flex-wrap gap-2 border-t border-line p-3"><button class="btn-p" data-act="edit" data-id="${c.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button>
+      <div class="ov-ft start"><button class="btn-p" data-act="edit" data-id="${c.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button>
         ${c.status === 'Active' ? `<button class="btn-o" data-act="pause" data-id="${c.id}">${ic('pause', 'h-3.5 w-3.5')}Pause</button>` : c.status === 'Paused' ? `<button class="btn-o" data-act="resume" data-id="${c.id}">${ic('play', 'h-3.5 w-3.5')}Resume</button>` : c.status === 'Draft' || c.status === 'Pending approval' ? `<button class="btn-o" data-act="publish" data-id="${c.id}">${ic('rocket', 'h-3.5 w-3.5')}Publish</button>` : ''}
         ${c.status === 'Active' || c.status === 'Paused' ? `<button class="btn-o ml-auto" data-act="complete" data-id="${c.id}">Mark completed</button>` : ''}</div></div>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
@@ -154,7 +166,7 @@
       A.toast(c.name + ' is now ' + c.status.toLowerCase()); refresh(c.id);
     } else if (a === 'complete') { c.status = 'Completed'; log(c, 'Marked as completed'); A.toast(c.name + ' completed'); refresh(c.id); }
     else if (a === 'prev') { st.page--; render(); } else if (a === 'next') { st.page++; render(); }
-    else if (a === 'clear') { Object.assign(st, { tab: 'All', q: '', c: '', p: '', page: 1 }); $('#q').value = ''; $('#fc').value = ''; $('#fp').value = ''; render(); }
+    else if (a === 'clear') { st.tab = 'All'; st.q = ''; $('#q').value = ''; fclear(); render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) closeDetail(); });
 
@@ -162,7 +174,7 @@
   document.addEventListener('exp:changed', () => { render(); const d = $('#detail'); if (d) detail(d.dataset.cid); });
 
   const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
-  bind('#q', 'q', 'input'); bind('#fc', 'c'); bind('#fp', 'p'); bind('#so', 'so');
+  bind('#q', 'q', 'input'); Object.keys(FILT).forEach((k) => bind('#' + FILT[k][0], k)); bind('#so', 'so'); bind('#fst', 'tab');
   $('#vt').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.view = b.dataset.v; render(); } };
 
   /* Overlay forms: create, edit, pause */

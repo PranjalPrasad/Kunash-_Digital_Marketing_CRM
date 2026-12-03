@@ -14,6 +14,7 @@
     'Agency manager': { d: 'Runs assigned clients, assigns tasks, follows up approvals, prepares reports and invoices.', no: 'Cannot see unassigned clients or change global settings.' },
     'Ads manager': { d: 'Connects ad accounts, publishes, pauses and updates campaigns, checks performance.', no: 'Cannot publish unapproved creatives or open billing.' },
     Designer: { d: 'Creates creatives and captions, uses brand assets, submits work for approval.', no: 'Cannot publish, approve or see billing.' },
+    Accountant: { d: 'Creates and sends invoices and proformas, records payments, TDS and commissions, and views reports.', no: 'Cannot edit clients, creatives, campaigns or settings.' },
     'Client admin': { client: 1, d: 'Manages own profile, products, prices and media. Approves creatives. Views campaigns and reports.', no: "Cannot see other clients or other clients' agency fees." },
     'Client viewer': { client: 1, d: 'Views the campaigns, leads and reports shared with them.', no: 'Cannot edit or approve anything.' },
   };
@@ -21,6 +22,8 @@
   const MOD = ['Clients and team', 'Products and prices', 'Media library', 'Creatives', 'Campaigns', 'Ad accounts', 'Leads', 'Reports', 'Agency billing', 'Settings and audit log'];
   const MX = [['Full', 'Assigned', '-', '-', '-', '-'], ['Full', 'Edit', 'View', 'View', 'Edit', 'View'], ['Full', 'Edit', 'View', 'Edit', 'Edit', 'View'], ['Full', 'Edit', 'View', 'Edit', 'Approve', '-'], ['Full', 'Edit', 'Edit', 'View', 'View', 'View'],
     ['Full', '-', 'Edit', '-', 'Connect', '-'], ['Full', 'Edit', 'View', '-', 'Edit', 'View'], ['Full', 'Edit', 'View', '-', 'View', 'View'], ['Full', 'Edit', '-', '-', '-', '-'], ['Full', '-', '-', '-', '-', '-']];
+  /* Accountant column (inserted before the client roles): one value per module row above */
+  ['-', '-', '-', '-', 'View', '-', '-', 'View', 'Edit', '-'].forEach((v, i) => MX[i].splice(4, 0, v));
   const LV = { Full: '', Edit: 'o', Approve: 'o', Connect: 'o', Assigned: 'am', View: 'g' };
 
   /* id, name, email, phone, role, clients, mfa, last login, status, created */

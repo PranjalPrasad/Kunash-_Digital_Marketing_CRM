@@ -49,14 +49,17 @@
           </div>
           <div class="flex flex-wrap gap-2">
             <button class="btn-o" data-act="csv"><i data-lucide="download" class="h-3.5 w-3.5"></i>Export CSV</button>
+            <button class="btn-o" data-act="newpro"><i data-lucide="file-plus" class="h-3.5 w-3.5"></i>Create proforma</button>
             <button class="btn-p" data-form="invoice"><i data-lucide="plus" class="h-3.5 w-3.5"></i>Create invoice</button>
           </div>
         </div>
 
+        <div id="mod" class="flex w-fit max-w-full overflow-x-auto rounded-lg bg-bg p-0.5"></div>
+
         <div id="alert"></div>
         <section id="kpis" class="kp"></section>
 
-        <div class="card">
+        <div id="invCard" class="card">
           <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
           <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
             <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
@@ -73,6 +76,8 @@
           <div id="list" class="min-w-0"></div>
           <div id="pager" class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-mute"></div>
         </div>
+
+        <div id="regCard" class="card hidden"></div>
 
       </div>
     </main>

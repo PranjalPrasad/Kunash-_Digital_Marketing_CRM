@@ -90,7 +90,7 @@
   const kpis = () => {
     const act = C.filter((c) => c.status === 'Active').length, all = C.map(S);
     const K = [['building-2', 'Total clients', C.length], ['circle-check', 'Active', act], ['circle-pause', 'Inactive', C.length - act], ['tags', 'Products', all.reduce((t, s) => t + s.prods.length, 0)], ['file-warning', 'Creatives to update', all.reduce((t, s) => t + s.out, 0)], ['alert-triangle', 'Need attention', C.filter(attention).length]];
-    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card flex min-w-0 items-center gap-2.5 p-3"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div>`).join('');
+    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
   };
   const actions = (c) => `<button class="ibtn" data-act="view" data-id="${c.id}" aria-label="View ${c.name}" title="View everything">${ic('eye', 'h-3.5 w-3.5')}</button><button class="ibtn" data-act="edit" data-id="${c.id}" aria-label="Edit ${c.name}" title="Edit">${ic('pencil', 'h-3.5 w-3.5')}</button>`;
   const CHN = [['meta', 'Meta', 'M'], ['google', 'Google', 'G'], ['wa', 'WhatsApp', 'W'], ['li', 'LinkedIn', 'L'], ['ig', 'Instagram', 'I']];
@@ -219,21 +219,20 @@
   };
   const commForm = (c) => {
     const old = $('#commform'); if (old) old.remove();
-    const inp = 'w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
-    const lab = (l, body, req, id = '', full = true) => `<label ${id ? `id="${id}"` : ''} class="block min-w-0 ${full ? 'sm:col-span-2' : ''}"><span class="mb-1 block text-xs font-medium text-mute">${l}${req ? ' *' : ''}</span>${body}</label>`;
-    const sel = (n, o, v) => `<select name="${n}" class="${inp} h-9">${o.map((y) => `<option ${y === v ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
+    const lab = (l, body, req, id = '', full = true) => `<label ${id ? `id="${id}"` : ''} class="ov-f ${full ? 'full' : ''}"><span class="ov-l">${l}${req ? ' <b>*</b>' : ''}</span>${body}</label>`;
+    const sel = (n, o, v) => `<select name="${n}" class="fld">${o.map((y) => `<option ${y === v ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
     const el = document.createElement('div');
-    el.id = 'commform'; el.className = 'fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<form role="dialog" aria-modal="true" aria-label="Log communication" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex items-center justify-between border-b border-line px-4 py-3"><h2 class="truncate text-base font-semibold">Log communication · ${c.name}</h2><button type="button" data-cclose aria-label="Close" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-hov">${ic('x')}</button></div>
-      <div class="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2">
-        ${lab('Type', sel('type', Object.keys(CT), 'Meeting'), 1, '', false)}${lab('Date', `<input name="date" type="date" required value="${TODAY}" class="${inp} h-9">`, 1, '', false)}
+    el.id = 'commform'; el.className = 'ov'; el.style.zIndex = 55;
+    el.innerHTML = `<form role="dialog" aria-modal="true" aria-label="Log communication" class="ov-box">
+      <div class="ov-h"><h2>Log communication · ${c.name}</h2><button type="button" data-cclose aria-label="Close" class="ov-x">${ic('x')}</button></div>
+      <div class="ov-b"><div class="ov-grid">
+        ${lab('Type', sel('type', Object.keys(CT), 'Meeting'), 1, '', false)}${lab('Date', `<input name="date" type="date" required value="${TODAY}" class="fld">`, 1, '', false)}
         ${lab('Through', sel('via', ['', 'WhatsApp', 'Email', 'Call', 'Meeting'], ''), 0, 'f-via', false)}${lab('Logged by', sel('by', A.team, 'John Doe'), 0, '', false)}
-        ${lab('Summary line', `<input name="title" required class="${inp} h-9" placeholder="e.g. Client asked to increase budget">`, 1)}
-        ${lab('Details: what was said or agreed', `<textarea name="detail" rows="3" required class="${inp} resize-none py-2"></textarea>`, 1)}
-        ${lab('What changed', `<input name="change" class="${inp} h-9" placeholder="e.g. Budget ₹2.5L → ₹3L">`, 0, 'f-change')}
-        ${lab('Due date', `<input name="due" type="date" class="${inp} h-9">`, 0, 'f-due', false)}</div>
-      <div class="flex justify-end gap-2 border-t border-line px-4 py-3"><button type="button" data-cclose class="h-9 rounded-lg border border-line px-4 font-medium hover:bg-hov">Cancel</button><button class="h-9 rounded-lg bg-brand px-4 font-semibold text-white">Save to timeline</button></div></form>`;
+        ${lab('Summary line', `<input name="title" required class="fld" placeholder="e.g. Client asked to increase budget">`, 1)}
+        ${lab('Details: what was said or agreed', `<textarea name="detail" rows="3" required class="fld"></textarea>`, 1)}
+        ${lab('What changed', `<input name="change" class="fld" placeholder="e.g. Budget ₹2.5L → ₹3L">`, 0, 'f-change')}
+        ${lab('Due date', `<input name="due" type="date" class="fld">`, 0, 'f-due', false)}</div></div>
+      <div class="ov-ft"><button type="button" data-cclose class="ov-no">Cancel</button><button class="ov-ok">Save to timeline</button></div></form>`;
     const fm = el.querySelector('form'), sync = () => { const t = fm.elements.type.value; $('#f-via').style.display = ['Meeting', 'WhatsApp', 'Email'].includes(t) ? 'none' : ''; $('#f-change').style.display = t === 'Requirement change' ? '' : 'none'; $('#f-due').style.display = t === 'Commitment' ? '' : 'none'; };
     document.body.append(el); sync();
     fm.elements.type.addEventListener('change', sync);
@@ -249,15 +248,15 @@
     const old = $('#detail .scr'), keep = old ? old.scrollTop : 0;
     if (tab) st.tab = tab;
     closeDetail(); st.cur = c.id;
-    const s = S(c), stat = (l, v) => `<div class="min-w-0 rounded-lg bg-bg p-2.5"><div class="truncate text-[11px] text-mute">${l}</div><div class="truncate text-base font-bold">${v}</div></div>`;
+    const s = S(c), stat = (l, v) => `<div class="ov-stat"><small>${l}</small><b>${v}</b></div>`;
     const el = document.createElement('div');
-    el.id = 'detail'; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<aside role="dialog" aria-modal="true" aria-label="Client details" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="av h-10 w-10 text-xs">${AV(c.name)}</div><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${c.name}</h2><span class="block truncate text-xs text-mute">${c.ind} · ${c.scope} · ${c.plan} · ${c.manager}</span></div>${sc(c.status)}<button data-close aria-label="Close" class="ibtn">${ic('x', 'h-4 w-4')}</button></div>
-      <div class="grid shrink-0 grid-cols-2 gap-2 border-b border-line p-3 sm:grid-cols-3 lg:grid-cols-6">${stat('Campaigns', s.camps.length)}${stat('Ad spend', L(s.spend))}${stat('Leads', s.leadN)}${stat('Products', s.prods.length)}${stat('Outdated creatives', s.out)}${stat('Pending payment', c.pending ? inr(c.pending) : 'None')}</div>
-      <div role="tablist" class="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 pt-2">${TABS.map((t) => `<button role="tab" aria-selected="${st.tab === t}" data-act="tab" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${st.tab === t ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t}${TABN[t] ? ` <span class="ml-0.5 text-[11px] text-mute">${TABN[t](s, c)}</span>` : ''}</button>`).join('')}</div>
-      <div class="scr min-h-0 flex-1 overflow-y-auto p-4">${TAB[st.tab](c)}</div>
-      <div class="flex shrink-0 flex-wrap gap-2 border-t border-line p-3"><button class="btn-p" data-act="edit" data-id="${c.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="team" data-id="${c.id}">${ic('users', 'h-3.5 w-3.5')}Assign team</button><button class="btn-o" data-act="invite" data-id="${c.id}">${ic('mail', 'h-3.5 w-3.5')}Invite</button><button class="btn-o ml-auto" data-act="toggle" data-id="${c.id}">${c.status === 'Active' ? 'Deactivate' : 'Activate'}</button></div></aside>`;
+    el.id = 'detail'; el.className = 'ov';
+    el.innerHTML = `<aside role="dialog" aria-modal="true" aria-label="Client details" class="ov-box wide">
+      <div class="ov-h"><div class="av h-10 w-10 text-xs">${AV(c.name)}</div><div class="min-w-0 flex-1"><h2>${c.name}</h2><span class="block truncate text-xs text-mute">${c.ind} · ${c.scope} · ${c.plan} · ${c.manager}</span></div>${sc(c.status)}<button data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="ov-stats">${stat('Campaigns', s.camps.length)}${stat('Ad spend', L(s.spend))}${stat('Leads', s.leadN)}${stat('Products', s.prods.length)}${stat('Outdated creatives', s.out)}${stat('Pending payment', c.pending ? inr(c.pending) : 'None')}</div>
+      <div role="tablist" class="ov-tabs">${TABS.map((t) => `<button role="tab" aria-selected="${st.tab === t}" data-act="tab" data-tab="${t}" class="ov-tab">${t}${TABN[t] ? `<small>${TABN[t](s, c)}</small>` : ''}</button>`).join('')}</div>
+      <div class="scr ov-b">${TAB[st.tab](c)}</div>
+      <div class="ov-ft start"><button class="btn-p" data-act="edit" data-id="${c.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="team" data-id="${c.id}">${ic('users', 'h-3.5 w-3.5')}Assign team</button><button class="btn-o" data-act="invite" data-id="${c.id}">${ic('mail', 'h-3.5 w-3.5')}Invite</button><button class="btn-o ml-auto" data-act="toggle" data-id="${c.id}">${c.status === 'Active' ? 'Deactivate' : 'Activate'}</button></div></aside>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
     document.body.append(el); document.body.classList.add('overflow-hidden'); A.icons();
     $('#detail .scr').scrollTop = keep;

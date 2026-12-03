@@ -27,8 +27,42 @@
         ${ACTIONS.map(([i, l, k]) => `<button data-form="${k}" class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-soft hover:text-brand"><i data-lucide="${i}" class="h-4 w-4 shrink-0 text-brand"></i><span class="truncate">${l}</span></button>`).join('')}
       </div>
     </div>
-    <div class="tb-avatar"><span class="av2">JD</span><div class="text-left"><strong>John Doe</strong><small>Agency owner</small></div></div>
+    <div class="relative" id="profWrap">
+      <button id="profBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profMenu" class="tb-avatar"><span class="av2" id="tbInit">JD</span><div class="text-left"><strong id="tbName">John Doe</strong><small id="tbRole">Agency owner</small></div></button>
+      <div id="profMenu" role="menu" class="pm-panel hidden">
+        <div class="pm-head"><strong id="pmName">John Doe</strong><small id="pmEmail"></small></div>
+        <a href="settings.html" role="menuitem" class="pm-item"><i data-lucide="settings" class="h-4 w-4"></i><span>Settings</span></a>
+        <button id="logoutBtn" type="button" role="menuitem" class="pm-item pm-out"><i data-lucide="log-out" class="h-4 w-4"></i><span>Log out</span></button>
+      </div>
+    </div>
   </header>`;
+
+  /* ---------- Logged-in user + profile dropdown + Logout ---------- */
+  const SKEY = 'kunash-session';
+  const getSession = () => { for (const st of [localStorage, sessionStorage]) { try { const v = st.getItem(SKEY); if (v) return JSON.parse(v); } catch (e) {} } return null; };
+  const me = getSession();
+  if (me && me.name) {
+    document.getElementById('tbName').textContent = me.name;
+    document.getElementById('pmName').textContent = me.name;
+    if (me.role) document.getElementById('tbRole').textContent = me.role;
+    document.getElementById('tbInit').textContent = me.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  }
+  if (me && me.email) document.getElementById('pmEmail').textContent = me.email;
+  const pBtn = document.getElementById('profBtn'), pMenu = document.getElementById('profMenu');
+  const closeProf = () => { pMenu.classList.add('hidden'); pBtn.setAttribute('aria-expanded', 'false'); };
+  pBtn.onclick = (e) => {
+    e.stopPropagation();
+    document.getElementById('notifPanel').classList.add('hidden'); document.getElementById('cmenu').classList.add('hidden');
+    const open = pMenu.classList.toggle('hidden') === false; pBtn.setAttribute('aria-expanded', open);
+  };
+  pMenu.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', (e) => { if (!document.getElementById('profWrap').contains(e.target)) closeProf(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProf(); });
+  document.getElementById('logoutBtn').onclick = () => {
+    [localStorage, sessionStorage].forEach((st) => { try { st.removeItem(SKEY); } catch (e) {} });
+    if (A.audit && A.audit.record) { try { A.audit.record({ user: (me && me.name) || 'User', cat: 'Security', action: 'Logged out', entity: 'Session' }); } catch (e) {} }
+    location.replace('index.html');
+  };
 
   const menu = document.getElementById('cmenu');
   document.getElementById('menuBtn').onclick = () => A.toggleMenu();

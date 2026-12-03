@@ -9,7 +9,7 @@
 
   /* KPI cards */
   const K = [['building-2', 'Total clients', '24', up('+2'), 'new this month'], ['megaphone', 'Active campaigns', '47', up('+6'), 'vs last month'], ['wallet', 'Ad spend', '₹8.42L', up('12.4%'), 'vs last 30 days'], ['indian-rupee', 'Agency revenue', '₹6.80L', up('8.1%'), 'vs last 30 days'], ['users', 'Leads', '3,284', up('18.2%'), 'vs last 30 days'], ['receipt', 'Pending payments', '₹1.92L', '<span class="chip dn">2 overdue</span>', '5 open']];
-  $('#kpis').innerHTML = K.map(([i, l, v, c, s]) => `<div class="card"><div class="flex min-w-0 items-center gap-2.5 p-3 pb-2"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div><div class="mx-2 mb-2 flex min-w-0 items-center gap-1.5 rounded-md bg-bg px-2 py-1 text-[11px] text-mute">${c}<span class="truncate">${s}</span></div></div>`).join('');
+  $('#kpis').innerHTML = K.map(([i, l, v, c, s]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl truncate" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div><div class="kc-f">${c}<span class="kc-s">${s}</span></div></div>`).join('');
 
   /* Charts redraw at the real width, so they never overflow or shrink the text */
   const MO = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
