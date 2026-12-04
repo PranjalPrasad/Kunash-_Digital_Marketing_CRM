@@ -92,7 +92,7 @@
     let c;
     if (t === 'select') c = `<select name="${n}" ${req} class="fld">${o.map((y) => `<option ${v[n] === y ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
     else if (t === 'textarea') c = `<textarea name="${n}" rows="3" ${req} ${ro ? 'readonly' : ''} class="fld">${v[n] || ''}</textarea>`;
-    else c = `<input name="${n}" type="${t}" ${req} ${ro ? 'readonly' : ''} ${n === 'files' ? 'multiple' : ''} ${t !== 'file' && v[n] != null ? `value="${String(v[n]).replace(/"/g, '&quot;')}"` : ''} class="fld">`;
+    else c = `<input name="${n}" type="${t}" ${req} ${ro ? 'readonly' : ''} ${n === 'files' ? 'multiple' : ''} ${n === 'file' ? 'accept="image/*,video/*"' : ''} ${t !== 'file' && v[n] != null ? `value="${String(v[n]).replace(/"/g, '&quot;')}"` : ''} class="fld">`;
     return `<label class="ov-f ${full ? 'full' : ''}"><span class="ov-l">${l}${r ? ' <b>*</b>' : ''}</span>${c}</label>`;
   };
 
@@ -114,7 +114,7 @@
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target));
       const fi = e.target.querySelector('input[type=file]');
-      if (fi) data.files = [...fi.files].map((f) => ({ name: f.name, size: f.size, type: f.type }));
+      if (fi) data.files = [...fi.files].map((f) => ({ name: f.name, size: f.size, type: f.type, file: f }));
       A.closeForm(); A.toast(d.t + ': saved (demo)');
       document.dispatchEvent(new CustomEvent('form:saved', { detail: { key, data, vals } }));
     });

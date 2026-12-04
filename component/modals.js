@@ -80,7 +80,6 @@
     remind: { t: 'Send reminder', ok: 'Send reminder', f: [['client', 'Client', 'select', '$c', 1], ['msg', 'Message', 'textarea', 0, 1, 1]] },
   };
 
-  const inp = 'w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-brand';
   const field = ([n, l, t, o, r, full, ro], v) => {
     const req = r ? 'required' : '';
     if (o === '$c') o = A.clients;
@@ -91,10 +90,10 @@
     if (o === '$ca') o = ['All clients', ...A.clients];
     if (o === '$p') o = A.plans;
     let c;
-    if (t === 'select') c = `<select name="${n}" ${req} class="${inp} h-9">${o.map((y) => `<option ${v[n] === y ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
-    else if (t === 'textarea') c = `<textarea name="${n}" rows="3" ${req} ${ro ? 'readonly' : ''} class="${inp} resize-none py-2">${v[n] || ''}</textarea>`;
-    else c = `<input name="${n}" type="${t}" ${req} ${ro ? 'readonly' : ''} ${n === 'files' ? 'multiple' : ''} ${t !== 'file' && v[n] != null ? `value="${String(v[n]).replace(/"/g, '&quot;')}"` : ''} class="${inp} ${t === 'file' ? 'py-1.5' : 'h-9'}">`;
-    return `<label class="block min-w-0 ${full ? 'sm:col-span-2' : ''}"><span class="mb-1 block text-xs font-medium text-mute">${l}${r ? ' *' : ''}</span>${c}</label>`;
+    if (t === 'select') c = `<select name="${n}" ${req} class="fld">${o.map((y) => `<option ${v[n] === y ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
+    else if (t === 'textarea') c = `<textarea name="${n}" rows="3" ${req} ${ro ? 'readonly' : ''} class="fld">${v[n] || ''}</textarea>`;
+    else c = `<input name="${n}" type="${t}" ${req} ${ro ? 'readonly' : ''} ${n === 'files' ? 'multiple' : ''} ${n === 'file' ? 'accept="image/*,video/*"' : ''} ${t !== 'file' && v[n] != null ? `value="${String(v[n]).replace(/"/g, '&quot;')}"` : ''} class="fld">`;
+    return `<label class="ov-f ${full ? 'full' : ''}"><span class="ov-l">${l}${r ? ' <b>*</b>' : ''}</span>${c}</label>`;
   };
 
   let root = null;
@@ -104,17 +103,18 @@
     A.closeForm();
     if (key === 'remind') vals = { msg: 'Your creative is waiting for approval. Please review it when you can.', ...vals };
     root = document.createElement('div');
-    root.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    root.innerHTML = `<form role="dialog" aria-modal="true" aria-label="${d.t}" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex items-center justify-between border-b border-line px-4 py-3"><h2 class="truncate text-base font-semibold">${d.t}</h2><button type="button" data-close aria-label="Close" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-mute hover:bg-hov"><i data-lucide="x" class="h-4 w-4"></i></button></div>
-      <div class="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2">${d.f.map((x) => field(x, vals)).join('')}</div>
-      <div class="flex justify-end gap-2 border-t border-line px-4 py-3"><button type="button" data-close class="h-9 rounded-lg border border-line px-4 font-medium hover:bg-hov">Cancel</button><button class="h-9 rounded-lg bg-brand px-4 font-semibold text-white">${d.ok}</button></div></form>`;
+    root.className = 'ov';
+    const danger = /^(Delete|Cancel invoice|Mark as lost|Pause)/.test(d.ok);
+    root.innerHTML = `<form role="dialog" aria-modal="true" aria-label="${d.t}" class="ov-box">
+      <div class="ov-h"><h2>${d.t}</h2><button type="button" data-close aria-label="Close" class="ov-x"><i data-lucide="x" class="h-4 w-4"></i></button></div>
+      <div class="ov-b"><div class="ov-grid">${d.f.map((x) => field(x, vals)).join('')}</div></div>
+      <div class="ov-ft"><button type="button" data-close class="ov-no">Cancel</button><button class="ov-ok${danger ? ' danger' : ''}">${d.ok}</button></div></form>`;
     root.addEventListener('click', (e) => { if (e.target === root || e.target.closest('[data-close]')) A.closeForm(); });
     root.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target));
       const fi = e.target.querySelector('input[type=file]');
-      if (fi) data.files = [...fi.files].map((f) => ({ name: f.name, size: f.size, type: f.type }));
+      if (fi) data.files = [...fi.files].map((f) => ({ name: f.name, size: f.size, type: f.type, file: f }));
       A.closeForm(); A.toast(d.t + ': saved (demo)');
       document.dispatchEvent(new CustomEvent('form:saved', { detail: { key, data, vals } }));
     });

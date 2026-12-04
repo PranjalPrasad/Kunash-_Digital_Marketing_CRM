@@ -36,25 +36,28 @@
             <h1 class="truncate text-xl font-bold">Creatives &amp; approvals</h1>
             <p class="text-xs text-mute sm:text-sm">Track every creative from upload to client approval. Nothing goes live without it.</p>
           </div>
-          <button class="btn-p" data-form="creative"><i data-lucide="upload" class="h-3.5 w-3.5"></i>Upload creative</button>
+          <div class="ph-actions"><button class="btn-p" data-form="creative"><i data-lucide="upload" class="h-3.5 w-3.5 shrink-0"></i><span>Upload creative</span></button></div>
         </div>
 
         <div id="alert"></div>
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search creatives" placeholder="Search by creative, client or campaign" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search creatives" placeholder="Search by creative, client or campaign">
             </label>
+            <select id="fst" class="sel" aria-label="Status"></select>
             <select id="fc" class="sel" aria-label="Client"></select>
             <select id="ff" class="sel" aria-label="Format"><option value="">All formats</option><option>Image</option><option>Carousel</option><option>Video</option></select>
+            <select id="fd" class="sel" aria-label="Designer"></select>
+            <select id="fcp" class="sel" aria-label="Campaign"></select>
             <select id="so" class="sel" aria-label="Sort"><option value="new">Sort: Newest</option><option value="wait">Sort: Waiting longest</option><option value="name">Sort: Name</option><option value="client">Sort: Client</option></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
-              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
+              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="list" class="min-w-0"></div>

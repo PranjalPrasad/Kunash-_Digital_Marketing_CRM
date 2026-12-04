@@ -36,25 +36,28 @@
             <h1 class="truncate text-xl font-bold">Products &amp; prices</h1>
             <p class="text-xs text-mute sm:text-sm">Keep client prices and offers current. A price change flags the creatives that use it.</p>
           </div>
-          <button class="btn-p" data-form="product"><i data-lucide="plus" class="h-3.5 w-3.5"></i>New product</button>
+          <div class="ph-actions"><button class="btn-p" data-form="product"><i data-lucide="plus" class="h-3.5 w-3.5 shrink-0"></i><span>New product</span></button></div>
         </div>
 
         <div id="alert"></div>
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search products" placeholder="Search by product or client" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search products" placeholder="Search by product or client">
             </label>
+            <select id="fst" class="sel" aria-label="Status"></select>
             <select id="fc" class="sel" aria-label="Client"></select>
             <select id="ft" class="sel" aria-label="Type"><option value="">All types</option><option>Product</option><option>Service</option><option>Package</option><option>Offer</option></select>
+            <select id="fo" class="sel" aria-label="Offer"><option value="">Any offer</option><option value="on">On offer</option><option value="none">No offer</option></select>
+            <select id="fcr" class="sel" aria-label="Creatives"><option value="">Any creatives</option><option value="out">Has outdated creatives</option><option value="linked">Used in creatives</option><option value="none">Not used yet</option></select>
             <select id="so" class="sel" aria-label="Sort"><option value="upd">Sort: Recently updated</option><option value="name">Sort: Name</option><option value="high">Sort: Price high to low</option><option value="low">Sort: Price low to high</option></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
-              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
+              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="list" class="min-w-0"></div>

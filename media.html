@@ -37,26 +37,27 @@
             <h1 class="truncate text-xl font-bold">Media library</h1>
             <p class="text-xs text-mute sm:text-sm">Logos, product photos, videos and brand files, organised by client folder.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button class="btn-o" data-form="folder"><i data-lucide="folder-plus" class="h-3.5 w-3.5"></i>New folder</button>
-            <button class="btn-p" data-act="upload"><i data-lucide="upload" class="h-3.5 w-3.5"></i>Upload media</button>
+          <div class="ph-actions">
+            <button class="btn-o" data-form="folder"><i data-lucide="folder-plus" class="h-3.5 w-3.5 shrink-0"></i><span>New folder</span></button>
+            <button class="btn-p" data-act="upload"><i data-lucide="upload" class="h-3.5 w-3.5 shrink-0"></i><span>Upload media</span></button>
           </div>
         </div>
 
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="folders" class="flex gap-2 overflow-x-auto border-b border-line p-3" aria-label="Folders"></div>
-          <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search media" placeholder="Search by file name, tag or folder" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search media" placeholder="Search by file name, tag or folder">
             </label>
+            <select id="ffo" class="sel" aria-label="Folder"></select>
+            <select id="fty" class="sel" aria-label="Type"></select>
             <select id="so" class="sel" aria-label="Sort"><option value="new">Sort: Newest</option><option value="name">Sort: Name</option><option value="size">Sort: Size</option></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="grid" aria-label="Grid view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
-              <button data-v="list" aria-label="List view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="grid" aria-label="Grid view" class="grid h-7 w-7 place-items-center"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
+              <button data-v="list" aria-label="List view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="selbar"></div>
