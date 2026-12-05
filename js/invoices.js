@@ -1,10 +1,17 @@
+/* Temporary diagnostic: if any script error happens on this page, show it in the list area so it can be reported. Safe to delete. */
+(function () {
+  window.addEventListener('error', function (e) {
+    var l = document.getElementById('list');
+    if (l && !l.dataset.err) { l.dataset.err = '1'; l.insertAdjacentHTML('afterbegin', '<div style="margin:12px;padding:10px 12px;border-radius:12px;background:#FEE2E2;color:#B91C1C;font-size:12px">Script error: ' + String(e.message).replace(/</g, '&lt;') + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')</div>'); }
+  });
+})();
 /* Invoices & payments page only. Sample data: replace `I` with API data later.
    Added in this version (from the Trakor CRM):
    1. TDS deducted by client: section, rate, net receivable, certificate no, and a TDS tracking register (deducted / received / receivable).
    2. Commissions for team members and outside agents on any invoice (fixed or % of subtotal), with a Commissions register and Mark paid.
    3. Proforma invoices (quotations, PI-0001): not counted in billed / outstanding, one click "Convert to invoice". */
 (function () {
-  const A = window.AdDesk, $ = (s) => document.querySelector(s);
+  const A = window.AdDesk, $ = (s) => document.querySelector(s), $n = (s) => $(s) || document.createElement('div');
   const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
   const TODAY = '2026-11-18', PAGE = 8, ME = 'John Doe';
   const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -38,14 +45,34 @@
     mk(139, 'Kapoor Jewellers', '2026-10-01', '2026-10-16', [['Premium retainer, Oct 2026', 1, 60000]], 18, [['2026-10-12', 70800, 'Bank transfer', 'UTR2105']]),
     mk(151, 'Glow Salon', '2026-11-18', '2026-12-03', [['Starter retainer, Dec 2026', 1, 15000]], 18, [], 'draft'),
     mk(138, 'Royal Tiffin', '2026-09-15', '2026-09-30', [['Starter retainer, Sep 2026', 1, 15000]], 18, [], 'cancelled'),
+    mk(152, 'Urban Brew Café', '2026-11-12', '2026-11-27', [['Growth retainer, Nov 2026', 1, 30000]], 18),
+    mk(153, 'FitZone Gym', '2026-11-06', '2026-11-21', [['Growth retainer, Nov 2026', 1, 30000]], 18, [['2026-11-15', 15000, 'UPI', 'UPI5521']]),
+    mk(154, 'Green Basket', '2026-11-05', '2026-11-20', [['Growth retainer, Nov 2026', 1, 30000]], 18),
+    mk(155, 'Bright Smiles Dental', '2026-11-05', '2026-11-14', [['Starter retainer, Nov 2026', 1, 15000]], 18),
+    mk(156, 'Zenith Motors', '2026-11-15', '2026-11-30', [['Car fest campaign management, Dec 2026', 1, 45000]], 18),
+    mk(157, 'Nest Interiors', '2026-10-20', '2026-11-04', [['Growth retainer, Oct 2026', 1, 30000]], 18, [['2026-10-28', 20000, 'Bank transfer', 'UTR4410']]),
+    mk(158, 'Kapoor Jewellers', '2026-11-16', '2026-12-01', [['Dhanteras campaign setup', 1, 25000]], 18),
+    mk(159, 'EduSpark Classes', '2026-10-15', '2026-10-30', [['Growth retainer, Oct 2026', 1, 30000]], 18, [['2026-10-27', 35400, 'UPI', 'UPI3345']]),
+    mk(160, 'Royal Tiffin', '2026-11-02', '2026-11-17', [['Starter retainer, Nov 2026', 1, 15000]], 18),
+    mk(161, 'Urban Brew Café', '2026-10-05', '2026-10-20', [['Cold coffee creatives, Oct 2026', 1, 12000]], 18, [['2026-10-18', 14160, 'UPI', 'UPI2201']]),
+    mk(162, 'Glow Salon', '2026-11-17', '2026-12-02', [['Bridal package campaign', 1, 20000]], 18, [], 'draft'),
+    mk(163, 'Sharma Garments', '2026-11-17', '2026-12-02', [['Diwali campaign extension', 1, 18000]], 18),
+    mk(164, 'FitZone Gym', '2026-09-28', '2026-10-13', [['Growth retainer, Sep 2026', 1, 30000]], 18, [['2026-10-10', 35400, 'Cash', '']]),
+    mk(165, 'Green Basket', '2026-09-30', '2026-10-15', [['Growth retainer, Sep 2026', 1, 30000]], 18, [['2026-10-12', 35400, 'Cheque', 'CHQ0871']]),
+    mk(166, 'Royal Tiffin', '2026-10-01', '2026-10-16', [['Starter retainer, Oct 2026', 1, 15000]], 18, [], 'cancelled'),
+    mk(167, 'Zenith Motors', '2026-10-05', '2026-10-20', [['Premium retainer, Oct 2026', 1, 60000]], 18, [['2026-10-18', 70800, 'Bank transfer', 'UTR2377']]),
   ];
   /* Demo TDS, commissions and proformas. tds = {sec, pct, cert, note, recv: [{date, amount, ref}]}, commission = {id, person, type, basis, value, amount, status, paidOn} */
   const inv = (no) => I.find((x) => x.no === no && !isPro(x));
   inv(147).tds = { sec: '194C', pct: 2, cert: '', note: '', recv: [] };
   inv(146).tds = { sec: '194J', pct: 10, cert: 'F16A-2209', note: 'Q2 certificate received', recv: [{ date: '2026-11-12', amount: 1000, ref: '26AS Q2' }] };
   inv(148).comms.push({ id: 1, person: 'Anil Kulkarni', type: 'Outside agent', basis: 'Fixed', value: 3000, amount: 3000, status: 'Pending', paidOn: '' });
+  inv(153).tds = { sec: '194C', pct: 2, cert: '', note: '', recv: [] };
+  inv(156).comms.push({ id: 3, person: 'Riya Shah', type: 'Team member', basis: 'Percent', value: 5, amount: 2250, status: 'Pending', paidOn: '' });
+  inv(163).comms.push({ id: 4, person: 'Anil Kulkarni', type: 'Outside agent', basis: 'Fixed', value: 2000, amount: 2000, status: 'Pending', paidOn: '' });
+  inv(159).comms.push({ id: 5, person: 'Neha Rao', type: 'Team member', basis: 'Percent', value: 5, amount: 1500, status: 'Paid', paidOn: '2026-10-30' });
   inv(150).comms.push({ id: 2, person: 'Riya Shah', type: 'Team member', basis: 'Percent', value: 5, amount: 3000, status: 'Paid', paidOn: '2026-11-10' });
-  [[3, 'Sharma Garments', '2026-11-15', '2026-11-30', 'Premium retainer, Dec 2026', 60000], [2, 'Zenith Motors', '2026-11-12', '2026-11-27', 'Car fest campaign, Dec 2026', 45000]].forEach(([no, c, i, d, desc, r]) => {
+  [[3, 'Sharma Garments', '2026-11-15', '2026-11-30', 'Premium retainer, Dec 2026', 60000], [2, 'Zenith Motors', '2026-11-12', '2026-11-27', 'Car fest campaign, Dec 2026', 45000], [4, 'Kapoor Jewellers', '2026-11-16', '2026-12-01', 'Wedding season campaign', 40000], [5, 'Nest Interiors', '2026-11-14', '2026-11-29', 'Furniture catalogue shoot', 22000]].forEach(([no, c, i, d, desc, r]) => {
     const n = mk(no, c, i, d, [[desc, 1, r]], 18); n.type = 'proforma'; n.id = 9000 + no; n.log = [[ME, 'Created the proforma', fs(i)]]; I.push(n);
   });
   const find = (id) => I.find((x) => x.id === +id);
@@ -60,7 +87,7 @@
   const owing = (x) => ['Sent', 'Partially paid', 'Overdue'].includes(status(x));
   const label = (x) => (isPro(x) ? 'PI-' : 'INV-') + pad(x.no);
   const log = (x, text) => x.log.unshift([ME, text, 'Just now']);
-  $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
+  $n('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
 
   const SS = { Paid: '', Converted: '', Proforma: 'background:var(--soft);color:var(--or)', Sent: 'background:var(--soft);color:var(--or)', 'Partially paid': 'am', Overdue: 'dn', Draft: 'g', Cancelled: 'g' };
   const chip = (s) => { const v = SS[s]; return v === 'am' || v === 'dn' ? `<span class="chip whitespace-nowrap ${v}">${s}</span>` : `<span class="chip whitespace-nowrap" ${v === 'g' ? 'style="background:var(--hover);color:var(--mute)"' : v ? `style="${v}"` : ''}>${s}</span>`; };
@@ -69,10 +96,11 @@
   const amountCell = (x) => { const t = total(x), p = Math.min(paid(x) + tdsAmt(x), t), pc = t ? Math.round((p / t) * 100) : 0; return `<div class="min-w-[110px]"><b class="whitespace-nowrap">${inr(t)}</b><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-hov"><div class="h-full rounded-full ${status(x) === 'Overdue' ? 'bg-[var(--red)]' : 'bg-brand'}" style="width:${pc}%"></div></div><div class="truncate text-[11px] ${status(x) === 'Overdue' ? 'text-[var(--red)]' : 'text-mute'}">${isPro(x) ? 'Quotation, not billed' : x.flag ? '-' : bal(x) > 0 ? 'Balance ' + inr(bal(x)) : 'Paid in full'}${x.tds && !x.flag ? ' · TDS ' + inr(tdsAmt(x)) : ''}</div></div>`; };
   const dueTxt = (x) => { const s = status(x); return owing(x) && s === 'Overdue' ? `<span class="font-medium text-[var(--red)]">${fs(x.due)}</span><div class="text-[11px] text-[var(--red)]">${days(TODAY, x.due)} days late</div>` : `<span>${fs(x.due)}</span>`; };
 
-  const st = { mod: 'inv', cp: '', tab: 'All', q: '', c: '', so: 'new', page: 1, view: 'table', narrow: false };
+  const st = { mod: 'inv', cp: '', tab: 'All', q: '', c: '', d: '', so: 'new', page: 1, view: 'table', narrow: false };
+  const dueIs = (x, k) => !k || (k === 'over' ? status(x) === 'Overdue' : owing(x) && (k === 'week' ? x.due >= TODAY && x.due <= addDays(7) : x.due > addDays(7)));
   const TABS = ['All', 'Draft', 'Sent', 'Partially paid', 'Overdue', 'Paid', 'Proforma'];
   const inTab = (x, t) => (t === 'All' ? !isPro(x) : t === 'Proforma' ? isPro(x) : !isPro(x) && status(x) === t);
-  const base = () => { const q = st.q.trim().toLowerCase(); return I.filter((x) => (!q || label(x).toLowerCase().includes(q) || x.client.toLowerCase().includes(q)) && (!st.c || x.client === st.c)); };
+  const base = () => { const q = st.q.trim().toLowerCase(); return I.filter((x) => (!q || label(x).toLowerCase().includes(q) || x.client.toLowerCase().includes(q)) && (!st.c || x.client === st.c) && dueIs(x, st.d)); };
   function filtered() {
     const by = { new: (a, b) => b.issued.localeCompare(a.issued) || b.no - a.no, due: (a, b) => a.due.localeCompare(b.due), amt: (a, b) => total(b) - total(a), bal: (a, b) => bal(b) - bal(a) };
     return base().filter((x) => inTab(x, st.tab)).sort(by[st.so]);
@@ -84,10 +112,11 @@
     const out = I.filter(owing), od = I.filter((x) => status(x) === 'Overdue');
     const paidInv = I.filter((x) => status(x) === 'Paid' && x.pays.length), avg = paidInv.length ? Math.round(paidInv.reduce((t, x) => t + days(x.pays[x.pays.length - 1].date, x.issued), 0) / paidInv.length) : 0;
     const K = [['file-text', 'Billed (30 days)', inr(billed)], ['circle-check', 'Collected (30 days)', inr(coll)], ['hourglass', 'Outstanding', inr(out.reduce((t, x) => t + bal(x), 0))], ['alert-triangle', `Overdue (${od.length})`, inr(od.reduce((t, x) => t + bal(x), 0))], ['timer', 'Avg days to pay', avg + ' days']];
-    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card flex min-w-0 items-center gap-2.5 p-3"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div>`).join('');
+    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
     $('#alert').innerHTML = od.length ? `<div class="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--redbg)] px-3 py-2.5 text-[13px] text-[var(--red)]"><span class="shrink-0">${ic('alert-triangle')}</span><span class="min-w-0 flex-1"><b>${od.length} invoice${od.length > 1 ? 's are' : ' is'} overdue</b>, ${inr(od.reduce((t, x) => t + bal(x), 0))} to collect. Send a reminder or record the payment if it was received.</span><button class="btn-o shrink-0 bg-card" data-tab="Overdue">Show overdue</button></div>` : '';
     const b = base();
-    $('#tabs').innerHTML = TABS.map((t) => { const n = b.filter((x) => inTab(x, t)).length, on = st.tab === t; return `<button role="tab" aria-selected="${on}" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${on ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t} <span class="ml-0.5 text-[11px] text-mute">${n}</span></button>`; }).join('');
+    $n('#fst').innerHTML = TABS.map((t) => `<option value="${t}" ${st.tab === t ? 'selected' : ''}>${t === 'All' ? 'All status' : t} (${b.filter((x) => inTab(x, t)).length})</option>`).join('');
+    $n('#fclr').classList.toggle('hidden', !(st.q || st.tab !== 'All' || st.c || st.d));
   }
 
   function render() {
@@ -219,11 +248,11 @@
     const inp = 'h-9 w-full rounded-lg border border-line bg-card px-2.5 text-[13px] font-normal text-ink outline-none';
     const fieldHtml = (d) => `<label class="block text-xs font-medium text-mute">${esc(d.label)}${d.type === 'select' ? `<select name="${d.k}" class="${inp} mt-1">${d.opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(d.value) === String(v) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>` : d.type === 'textarea' ? `<textarea name="${d.k}" rows="2" class="${inp} mt-1 h-auto py-2">${esc(d.value || '')}</textarea>` : `<input name="${d.k}" type="${d.type || 'text'}" ${d.step ? `step="${d.step}"` : ''} value="${esc(d.value == null ? '' : d.value)}" class="${inp} mt-1">`}${d.hint ? `<span class="mt-1 block font-normal">${esc(d.hint)}</span>` : ''}</label>`;
     const el = document.createElement('div');
-    el.id = 'mf'; el.className = 'fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(title)}" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl">
-      <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><h2 class="min-w-0 flex-1 truncate text-base font-semibold">${esc(title)}</h2><button data-mf="close" aria-label="Close" class="ibtn">${ic('x')}</button></div>
-      <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">${fields.map(fieldHtml).join('')}<p id="mferr" class="hidden text-xs font-medium text-[var(--red)]"></p></div>
-      <div class="flex shrink-0 gap-2 border-t border-line p-3"><button class="btn-p" data-mf="save">${esc(okLabel)}</button><button class="btn-o" data-mf="close">Cancel</button></div></div>`;
+    el.id = 'mf'; el.className = 'ov'; el.style.zIndex = 60;
+    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${esc(title)}" class="ov-box" style="max-width:460px">
+      <div class="ov-h"><h2>${esc(title)}</h2><button data-mf="close" aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="ov-b space-y-3">${fields.map(fieldHtml).join('')}<p id="mferr" class="hidden text-xs font-medium text-[var(--red)]"></p></div>
+      <div class="ov-ft"><button class="ov-no" data-mf="close">Cancel</button><button class="ov-ok" data-mf="save">${esc(okLabel)}</button></div></div>`;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-mf]');
       if (e.target === el || (b && b.dataset.mf === 'close')) { closeMf(); return; }
@@ -347,10 +376,10 @@
     btns.push(B('print', 'Print / PDF', 'printer', 'btn-o'));
     if (s !== 'Cancelled' && s !== 'Paid' && s !== 'Converted') btns.push(B('cancel', isPro(x) ? 'Cancel proforma' : 'Cancel invoice', 'ban', 'btn-d ml-auto'));
     const el = document.createElement('div');
-    el.id = 'detail'; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Invoice" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${label(x)}</h2><span class="block truncate text-xs text-mute">${x.client}</span></div>${chip(s)}<button data-close aria-label="Close" class="ibtn no-print">${ic('x')}</button></div>
-      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    el.id = 'detail'; el.className = 'ov';
+    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Invoice" class="ov-box">
+      <div class="ov-h"><div class="min-w-0 flex-1"><h2>${label(x)}</h2><span class="block truncate text-xs text-mute">${x.client}</span></div>${chip(s)}<button data-close aria-label="Close" class="ov-x no-print">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="ov-b space-y-4">
         ${isPro(x) && s === 'Proforma' ? `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--soft)] p-3 text-[13px] font-semibold text-[var(--or)]">${ic('file-check')}Quotation. Not counted in billed or outstanding until converted.</div>` : ''}
         ${note}
         <div class="divide-y divide-line">${row(isPro(x) ? 'Quotation for' : 'Billed to', x.client)}${row('Issued', fd(x.issued))}${row(isPro(x) ? 'Valid till' : 'Due', fd(x.due))}${x.fromPro ? row('Created from', x.fromPro) : ''}${x.convertedTo ? row('Converted to', 'INV-' + pad(x.convertedTo)) : ''}</div>
@@ -361,7 +390,7 @@
         ${refBlock(x)}${isPro(x) ? '' : onlineBlock(x) + tdsBlock(x) + commBlock(x)}
         <div class="no-print"><h3 class="mb-2 text-xs font-semibold text-mute">Activity</h3><div class="space-y-2.5">${x.log.map(([who, text, when]) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand"></span><div class="min-w-0"><div class="break-words">${text}</div><div class="text-xs text-mute">${who}, ${when}</div></div></div>`).join('')}</div></div>
       </div>
-      <div class="no-print flex shrink-0 flex-wrap gap-2 border-t border-line p-3">${btns.join('')}</div></div>`;
+      <div class="no-print ov-ft start">${btns.join('')}</div></div>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
     document.body.append(el); document.body.classList.add('overflow-hidden'); A.icons();
   }
@@ -407,13 +436,13 @@
     else if (a === 'edit') { const i = x.items[0]; A.openForm('invoiceEdit', { id: x.id, client: x.client, due: x.due, desc: i.desc, qty: i.qty, rate: i.rate, gst: x.gst ? x.gst + '%' : 'No GST', note: x.note }); }
     else if (a === 'cancel') A.openForm('invoiceCancel', { id: x.id, invoice: label(x) + ', ' + x.client });
     else if (a === 'prev') { st.page--; render(); } else if (a === 'next') { st.page++; render(); }
-    else if (a === 'clear') { Object.assign(st, { tab: 'All', q: '', c: '', page: 1 }); $('#q').value = ''; $('#fc').value = ''; render(); }
+    else if (a === 'clear') { Object.assign(st, { tab: 'All', q: '', c: '', d: '', page: 1 }); $('#q').value = ''; $n('#fc').value = ''; $n('#fdu').value = ''; render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { if ($('#mf')) closeMf(); else closeDetail(); }
   });
   document.addEventListener('change', (e) => { if (e.target.id === 'cpf') { st.cp = e.target.value; render(); } });
-  const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
-  bind('#q', 'q', 'input'); bind('#fc', 'c'); bind('#so', 'so');
+  const bind = (id, key, ev = 'change') => $n(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
+  bind('#q', 'q', 'input'); bind('#fst', 'tab'); bind('#fc', 'c'); bind('#fdu', 'd'); bind('#so', 'so');
   $('#vt').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.view = b.dataset.v; render(); } };
 
   /* Overlay forms */
@@ -424,7 +453,7 @@
       const no = nextNo(false), send = data.action === 'Create and send';
       const n = mk(no, data.client, TODAY, data.due, [[data.desc, +data.qty || 1, +data.rate || 0]], gstOf(data.gst), [], send ? '' : 'draft');
       n.note = data.note || ''; n.log = [[ME, send ? 'Created and sent the invoice' : 'Created the invoice as a draft', 'Just now']];
-      I.unshift(n); Object.assign(st, { tab: 'All', so: 'new', page: 1 }); $('#so').value = 'new';
+      I.unshift(n); Object.assign(st, { tab: 'All', so: 'new', page: 1 }); $n('#so').value = 'new';
       if (send) A.toast(label(n) + ' sent to ' + data.client);
     } else if (key === 'invoiceEdit' && x) {
       Object.assign(x, { client: data.client, due: data.due, gst: gstOf(data.gst), note: data.note || '', items: [{ desc: data.desc, qty: +data.qty || 1, rate: +data.rate || 0 }] }); log(x, 'Edited the draft');

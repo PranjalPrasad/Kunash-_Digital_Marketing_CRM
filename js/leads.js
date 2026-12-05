@@ -4,7 +4,7 @@
    2. Activity log with attempt limits (e.g. 5 x Not Picking Call -> Lost) and auto follow-up dates.
    3. Lead score: points for interest, stage and activities. Top scored chip + Score column. */
 (function () {
-  const A = window.AdDesk, $ = (s) => document.querySelector(s);
+  const A = window.AdDesk, $ = (s) => document.querySelector(s), $n = (s) => $(s) || document.createElement('div');
   const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
   const TODAY = '2026-11-18', PAGE = 10, ME = 'John Doe';
   const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
@@ -67,13 +67,35 @@
     ['Tushar Bhosale', 'Zenith Motors', 'Year-end Car Fest', 'Manual', 'Qualified', 'Warm', 'Neha Rao', 450000, '2026-11-16', '2026-11-21', 'Wants to finalise after the exchange valuation.'],
     ['Isha Malhotra', 'Nest Interiors', 'Winter Collection', 'Meta Lead Ad', 'New', 'Cold', '', 25600, '2026-11-18', '', ''],
     ['Karan Singh', 'Urban Brew Café', 'Cold Coffee Offer', 'Meta Lead Ad', 'Contacted', 'Cold', 'Riya Shah', 800, '2026-11-15', '2026-11-16', ''],
+    ['Priyanka Chavan', 'Sharma Garments', 'Diwali Sale 2026', 'Meta Lead Ad', 'Proposal Sent', 'Hot', 'Riya Shah', 18000, '2026-11-11', '2026-11-19', 'Sent the wedding saree catalogue.'],
+    ['Nikhil Joshi', 'Zenith Motors', 'Year-end Car Fest', 'Google Ads', 'Negotiation', 'Hot', 'Kabir Jain', 720000, '2026-11-08', '2026-11-18', 'Negotiating the exchange value of his old hatchback.'],
+    ['Swati Kulkarni', 'Bright Smiles Dental', 'Dental Checkup Camp', 'Meta Lead Ad', 'Contacted', 'Warm', 'Riya Shah', 4500, '2026-11-16', '2026-11-18', 'Wants a weekend appointment.'],
+    ['Harsh Vora', 'Kapoor Jewellers', 'Dhanteras Gold Offer', 'Meta Lead Ad', 'Proposal Sent', 'Warm', 'Neha Rao', 52000, '2026-11-06', '2026-11-17', 'Quote sent for gold coins and a chain.'],
+    ['Anjali Menon', 'Glow Salon', 'Bridal Package', 'Website', 'New', 'Hot', '', 24999, '2026-11-18', '2026-11-18', 'Wants a bridal trial this week.'],
+    ['Deepak Chauhan', 'FitZone Gym', 'Membership Drive', 'Google Ads', 'Qualified', 'Warm', 'Kabir Jain', 11999, '2026-11-14', '2026-11-19', 'Visiting the gym on Thursday.'],
+    ['Ritu Agarwal', 'Nest Interiors', 'Winter Collection', 'Meta Lead Ad', 'Negotiation', 'Hot', 'Kabir Jain', 54000, '2026-11-05', '2026-11-18', 'Asked for a discount on the dining set.'],
+    ['Sameer Qureshi', 'Urban Brew Café', 'Cold Coffee Offer', 'Meta Lead Ad', 'New', 'Cold', '', 1500, '2026-11-17', '', ''],
+    ['Lata Bhide', 'EduSpark Classes', 'Exam Prep Batch', 'Meta Lead Ad', 'Qualified', 'Hot', 'Neha Rao', 22500, '2026-11-12', '2026-11-20', 'Parent wants a demo class for Class 12.'],
+    ['Gaurav Saxena', 'Zenith Motors', 'Year-end Car Fest', 'Website', 'Contacted', 'Warm', 'Riya Shah', 550000, '2026-11-15', '2026-11-19', 'Comparing with another dealer.'],
+    ['Mansi Deshpande', 'Green Basket', 'Healthy Tiffin Launch', 'Meta Lead Ad', 'Contacted', 'Warm', 'Neha Rao', 3600, '2026-11-14', '2026-11-18', 'Wants a trial week of tiffins.'],
+    ['Yash Thakur', 'Sharma Garments', 'Diwali Sale 2026', 'Google Ads', 'Lost', 'Cold', 'Riya Shah', 6500, '2026-11-03', '', '', 'Bought from a competitor'],
+    ['Bhavna Soni', 'Glow Salon', 'Bridal Package', 'Meta Lead Ad', 'Won', 'Hot', 'Neha Rao', 24999, '2026-11-04', '', 'Booked the bridal package for 5 Dec.'],
+    ['Rajesh Naik', 'FitZone Gym', 'Membership Drive', 'Manual', 'Won', 'Warm', 'Kabir Jain', 11999, '2026-11-07', '', 'Joined the annual plan.'],
+    ['Tanvi Kamat', 'Kapoor Jewellers', 'Dhanteras Gold Offer', 'Website', 'New', 'Warm', '', 31000, '2026-11-18', '2026-11-18', 'Wants to see diamond earrings.'],
+    ['Omkar Pawar', 'Nest Interiors', 'Winter Collection', 'Google Ads', 'Lost', 'Cold', 'Kabir Jain', 18000, '2026-11-02', '', '', 'Not interested anymore'],
+    ['Shruti Rane', 'Bright Smiles Dental', 'Dental Checkup Camp', 'Website', 'Qualified', 'Hot', 'Riya Shah', 6500, '2026-11-13', '2026-11-20', 'Interested in teeth whitening.'],
+    ['Faisal Sheikh', 'Urban Brew Café', 'Cold Coffee Offer', 'Manual', 'Contacted', 'Warm', 'Neha Rao', 6000, '2026-11-10', '2026-11-15', 'Bulk order for an office pantry.'],
+    ['Kiran Patankar', 'EduSpark Classes', 'Exam Prep Batch', 'Website', 'New', 'Warm', '', 25000, '2026-11-18', '', ''],
+    ['Sneha Gokhale', 'Green Basket', 'Fresh Veg Weekend', 'Google Ads', 'Won', 'Warm', 'Riya Shah', 2400, '2026-11-06', '', 'Subscribed to the weekly basket.'],
+    ['Vivek Kale', 'Zenith Motors', 'Year-end Car Fest', 'Meta Lead Ad', 'Proposal Sent', 'Warm', 'Neha Rao', 480000, '2026-11-09', '2026-11-16', 'Quotation sent for the extended warranty.'],
+    ['Nandini Rao', 'Sharma Garments', 'Diwali Sale 2026', 'Website', 'Contacted', 'Cold', 'Riya Shah', 3200, '2026-11-13', '2026-11-17', 'Asked for a size chart.'],
   ];
   const mk = (id, [name, client, campaign, source, status, rating, owner, value, created, followup, notes, lost], log) => ({
     id, name, client, campaign, source, status, rating, owner, value, created, followup, notes, lost: lost || '', acts: {},
     phone: '+91 9' + String(8000000000 + id * 7919317).slice(-9).replace(/(\d{4})(\d{5})/, '$1 $2'), email: name.split(' ')[0].toLowerCase() + '@example.com',
     log: log || [['System', 'Lead received from ' + source, fd(created)]],
   });
-  const KEY = 'adesk_leads_v1';
+  const KEY = 'adesk_leads_v2';
   let L = R.map((r, i) => mk(i + 1, r));
   try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved) && saved.length) L = saved; } catch (e) { /* ignore */ }
   /* Leads delivered by Meta forms. In demo mode js/meta-api.js puts them in this queue; in live mode the backend saves them
@@ -103,8 +125,8 @@
   /* Lead score = interest points + current stage points + points of every logged activity attempt */
   const scoreOf = (l) => Math.max(0, (CFG.rating[l.rating] || 0) + (CFG.pts[l.status] || 0) + Object.entries(l.acts || {}).reduce((t, [k, n]) => t + n * ((CFG.acts.find((a) => a.name === k) || {}).pts || 0), 0));
   const waDigits = (l) => l.phone.replace(/\D/g, '');
-  $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
-  $('#fa').innerHTML = '<option value="">All owners</option>' + A.owners.map((n) => `<option>${n}</option>`).join('');
+  $n('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
+  $n('#fa').innerHTML = '<option value="">All owners</option>' + A.owners.map((n) => `<option>${n}</option>`).join('');
 
   /* UI helpers */
   const RT = { Hot: 'dn', Warm: 'am', Cold: 'g' };
@@ -117,17 +139,21 @@
   const lk = (href, icon, label) => `<a href="${href}" ${href.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} class="ibtn" aria-label="${label}" title="${label}">${ic(icon, 'h-3.5 w-3.5')}</a>`;
   const log = (l, text) => l.log.unshift([ME, text, 'Just now']);
 
-  const st = { chip: 'All', q: '', c: '', s: '', a: '', view: 'board', page: 1, narrow: false };
+  const st = { chip: 'All', q: '', t: '', c: '', s: '', a: '', r: '', view: 'board', page: 1, narrow: false };
+  const CHL = { All: 'All leads', 'Follow-up due': 'Follow-up due', Unassigned: 'Unassigned', Hot: 'Hot leads', 'Top scored': 'Top scored' };
   const CH = { All: () => true, 'Follow-up due': due, Unassigned: (l) => !l.owner && open(l), Hot: (l) => l.rating === 'Hot' && open(l), 'Top scored': (l) => open(l) && scoreOf(l) >= 60 };
-  const base = () => { const q = st.q.trim().toLowerCase(); return L.filter((l) => (!q || [l.name, l.phone, l.email, l.client, l.city || '', (l.answers || []).map((a) => a[1]).join(' ')].some((x) => x.toLowerCase().includes(q))) && (!st.c || l.client === st.c) && (!st.s || l.source === st.s) && (!st.a || (st.a === 'Unassigned' ? !l.owner : l.owner === st.a))); };
+  const base = (skip) => { const q = st.q.trim().toLowerCase(); return L.filter((l) => (!q || [l.name, l.phone, l.email, l.client, l.city || '', (l.answers || []).map((a) => a[1]).join(' ')].some((x) => x.toLowerCase().includes(q))) && (skip === 't' || !st.t || l.status === st.t) && (!st.r || l.rating === st.r) && (!st.c || l.client === st.c) && (!st.s || l.source === st.s) && (!st.a || (st.a === 'Unassigned' ? !l.owner : l.owner === st.a))); };
   const filtered = () => base().filter(CH[st.chip]).sort((a, b) => (st.chip === 'Top scored' ? scoreOf(b) - scoreOf(a) : 0) || b.created.localeCompare(a.created) || b.id - a.id);
 
   function summary() {
     const won = L.filter((l) => l.status === 'Won').length;
     const K = [['users', 'Total leads', L.length], ['sparkles', 'New', L.filter((l) => l.status === 'New').length], ['badge-check', 'Qualified', L.filter((l) => l.status === 'Qualified').length], ['trophy', 'Won', won], ['percent', 'Conversion', Math.round((won / (L.length || 1)) * 100) + '%']];
-    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card flex min-w-0 items-center gap-2.5 p-3"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div>`).join('');
+    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
     const b = base();
-    $('#chips').innerHTML = Object.keys(CH).map((k) => { const on = st.chip === k; return `<button data-chip="${k}" class="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium ${on ? 'border-brand bg-soft text-brand' : 'border-line text-mute hover:bg-hov hover:text-ink'}">${k}<span class="text-[11px] opacity-70">${b.filter(CH[k]).length}</span></button>`; }).join('');
+    $n('#fsh').innerHTML = Object.keys(CH).map((k) => `<option value="${esc(k)}" ${st.chip === k ? 'selected' : ''}>${CHL[k] || esc(k)} (${b.filter(CH[k]).length})</option>`).join('');
+    const bs = base('t').filter(CH[st.chip]);
+    $n('#fst').innerHTML = [['', 'All stages', bs.length], ...STATUS.map((x) => [x, x, bs.filter((l) => l.status === x).length])].map(([v, lb, n]) => `<option value="${esc(v)}" ${st.t === v ? 'selected' : ''}>${esc(lb)} (${n})</option>`).join('');
+    $n('#fclr').classList.toggle('hidden', !(st.q || st.chip !== 'All' || st.t || st.c || st.s || st.a || st.r));
   }
 
   const card = (l) => `<div draggable="true" data-id="${l.id}" class="min-w-0 cursor-grab rounded-lg border border-line bg-card p-2.5 shadow-sm active:cursor-grabbing">
@@ -147,7 +173,7 @@
       $('#list').innerHTML = `<div class="grid place-items-center gap-2 px-4 py-12 text-center"><div class="ico">${ic('search-x')}</div><b>No leads found</b><span class="text-xs text-mute">Change the filters or add a new lead.</span><button class="btn-o" data-act="clear">Clear filters</button></div>`;
       $('#pager').classList.add('hidden');
     } else if (board) {
-      $('#list').innerHTML = `<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-3 p-3">${STATUS.map((s) => { const col = rows.filter((l) => l.status === s), sum = col.reduce((t, l) => t + l.value, 0); return `
+      $('#list').innerHTML = `<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-3 p-3">${STATUS.filter((s) => !st.t || s === st.t).map((s) => { const col = rows.filter((l) => l.status === s), sum = col.reduce((t, l) => t + l.value, 0); return `
         <div data-col="${esc(s)}" class="min-w-0 rounded-xl bg-bg p-2"><div class="mb-2 flex items-center gap-2 px-1"><b class="truncate text-xs">${esc(s)}</b><span class="rounded-full bg-card px-1.5 text-[11px] text-mute">${col.length}</span><span class="ml-auto truncate text-[11px] text-mute">${val(sum)}</span></div>
           <div class="min-h-[60px] space-y-2">${col.map(card).join('') || '<div class="rounded-lg border border-dashed border-line p-3 text-center text-xs text-mute">No leads</div>'}</div></div>`; }).join('')}</div>`;
     } else {
@@ -218,10 +244,10 @@
     const row = (k, v) => `<div class="grid grid-cols-[96px_minmax(0,1fr)] gap-2 py-1.5 text-[13px]"><span class="text-mute">${k}</span><span class="min-w-0 break-words font-medium">${v}</span></div>`;
     const warn = due(l) ? `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--ambbg)] p-3 text-[13px] font-semibold text-[var(--amb)]">${ic('calendar-clock')}Follow-up ${l.followup < TODAY ? 'overdue since ' + fd(l.followup) : 'due today'}</div>` : l.status === 'Lost' ? `<div class="rounded-lg bg-[var(--redbg)] p-3 text-[13px] font-semibold text-[var(--red)]">Lost: ${l.lost || 'No reason recorded'}</div>` : l.status === 'Won' ? `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--grnbg)] p-3 text-[13px] font-semibold text-[var(--grn)]">${ic('trophy')}Won, ${inr(l.value)}</div>` : '';
     const el = document.createElement('div');
-    el.id = 'detail'; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Lead details" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${l.name}</h2><span class="block truncate text-xs text-mute">${l.client}</span></div>${ratingChip(l.rating)}<button data-close aria-label="Close" class="ibtn">${ic('x')}</button></div>
-      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    el.id = 'detail'; el.className = 'ov';
+    el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Lead details" class="ov-box">
+      <div class="ov-h"><div class="min-w-0 flex-1"><h2>${l.name}</h2><span class="block truncate text-xs text-mute">${l.client}</span></div>${ratingChip(l.rating)}<button data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="ov-b space-y-4">
         <div class="flex flex-wrap gap-1 rounded-lg bg-bg p-1">${STATUS.map((s) => `<button data-act="status" data-id="${l.id}" data-s="${esc(s)}" class="min-w-[76px] flex-1 truncate rounded-md px-1.5 py-1.5 text-xs font-medium ${l.status === s ? 'bg-card text-ink shadow-sm' : 'text-mute hover:text-ink'}">${esc(s)}</button>`).join('')}</div>
         ${warn}
         <div class="flex flex-wrap gap-2"><a class="btn-o" href="tel:${l.phone.replace(/\s/g, '')}">${ic('phone', 'h-3.5 w-3.5')}Call</a><a class="btn-o" target="_blank" rel="noopener" href="https://wa.me/${waDigits(l)}">${ic('message-circle', 'h-3.5 w-3.5')}WhatsApp</a><a class="btn-o" href="mailto:${l.email}">${ic('mail', 'h-3.5 w-3.5')}Email</a></div>
@@ -232,7 +258,7 @@
         ${actBlock(l)}
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Timeline</h3><div class="space-y-2.5">${l.log.map(([who, text, when]) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand"></span><div class="min-w-0"><div class="break-words">${text}</div><div class="text-xs text-mute">${who}, ${when}</div></div></div>`).join('')}</div></div>
       </div>
-      <div class="flex shrink-0 flex-wrap gap-2 border-t border-line p-3"><button class="btn-p" data-act="edit" data-id="${l.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="leadpro" data-id="${l.id}">${ic('file-text', 'h-3.5 w-3.5')}Proforma</button><button class="btn-o" data-act="leadinv" data-id="${l.id}">${ic('receipt', 'h-3.5 w-3.5')}Invoice</button><button class="btn-o" data-act="followup" data-id="${l.id}">${ic('calendar-plus', 'h-3.5 w-3.5')}Follow-up</button><button class="btn-o" data-act="note" data-id="${l.id}">${ic('message-square-plus', 'h-3.5 w-3.5')}Add note</button><button class="btn-d ml-auto" data-act="delete" data-id="${l.id}">${ic('trash-2', 'h-3.5 w-3.5')}Delete</button></div></div>`;
+      <div class="ov-ft start"><button class="btn-p" data-act="edit" data-id="${l.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="leadpro" data-id="${l.id}">${ic('file-text', 'h-3.5 w-3.5')}Proforma</button><button class="btn-o" data-act="leadinv" data-id="${l.id}">${ic('receipt', 'h-3.5 w-3.5')}Invoice</button><button class="btn-o" data-act="followup" data-id="${l.id}">${ic('calendar-plus', 'h-3.5 w-3.5')}Follow-up</button><button class="btn-o" data-act="note" data-id="${l.id}">${ic('message-square-plus', 'h-3.5 w-3.5')}Add note</button><button class="btn-d ml-auto" data-act="delete" data-id="${l.id}">${ic('trash-2', 'h-3.5 w-3.5')}Delete</button></div></div>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
     document.body.append(el); document.body.classList.add('overflow-hidden'); A.icons();
   }
@@ -418,7 +444,8 @@
 
   /* Clicks */
   document.addEventListener('click', (e) => {
-    const ch = e.target.closest('[data-chip]'); if (ch) { st.chip = ch.dataset.chip; st.page = 1; render(); return; }
+    const am = e.target.closest('#amb'); if (am) { const m = $('#amenu'), on = m.classList.toggle('hidden') === false; am.setAttribute('aria-expanded', on); return; }
+    if ($('#amenu') && (!e.target.closest('#amWrap') || e.target.closest('#amenu button'))) { $('#amenu').classList.add('hidden'); $('#amb').setAttribute('aria-expanded', 'false'); }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, l = find(b.dataset.id);
     if (a === 'new') A.openForm('lead', { source: 'Manual', rating: 'Warm', owner: 'Unassigned', followup: TODAY });
@@ -440,11 +467,11 @@
     else if (a === 'note') A.openForm('leadNote', { id: l.id, label: l.name });
     else if (a === 'delete') A.openForm('leadDelete', { id: l.id, label: l.name });
     else if (a === 'prev') { st.page--; render(); } else if (a === 'next-page') { st.page++; render(); }
-    else if (a === 'clear') { Object.assign(st, { chip: 'All', q: '', c: '', s: '', a: '', page: 1 }); $('#q').value = ''; ['fc', 'fs', 'fa'].forEach((i) => ($('#' + i).value = '')); render(); }
+    else if (a === 'clear') { Object.assign(st, { chip: 'All', q: '', t: '', c: '', s: '', a: '', r: '', page: 1 }); $('#q').value = ''; ['fc', 'fs', 'fa', 'fr'].forEach((i) => ($n('#' + i).value = '')); render(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { closeDetail(); closeCfg(); } });
-  const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
-  bind('#q', 'q', 'input'); bind('#fc', 'c'); bind('#fs', 's'); bind('#fa', 'a');
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#amenu')) $('#amenu').classList.add('hidden'); if (e.key === 'Escape' && !e.defaultPrevented) { closeDetail(); closeCfg(); } });
+  const bind = (id, key, ev = 'change') => $n(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
+  bind('#q', 'q', 'input'); bind('#fsh', 'chip'); bind('#fst', 't'); bind('#fc', 'c'); bind('#fs', 's'); bind('#fa', 'a'); bind('#fr', 'r');
   $('#vt').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.view = b.dataset.v; render(); } };
 
   /* Drag and drop between pipeline columns */
@@ -492,8 +519,8 @@
         return l;
       });
       L = made.concat(L);
-      $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
-      Object.assign(st, { chip: 'All', page: 1, c: '', s: '', a: '', q: '' }); $('#q').value = ''; ['fs', 'fa'].forEach((i) => ($('#' + i).value = '')); render();
+      $n('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
+      Object.assign(st, { chip: 'All', page: 1, c: '', s: '', a: '', q: '' }); $('#q').value = ''; ['fs', 'fa'].forEach((i) => ($n('#' + i).value = '')); render();
       return made.length;
     },
   };

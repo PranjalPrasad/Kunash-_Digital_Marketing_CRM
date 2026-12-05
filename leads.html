@@ -38,32 +38,40 @@
             <h1 class="truncate text-xl font-bold">Leads</h1>
             <p class="text-xs text-mute sm:text-sm">Track every enquiry from Meta, Google and your clients’ websites through the pipeline.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button class="btn-o" data-act="cfg"><i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>Pipeline settings</button>
-            <button class="btn-o" data-act="cal"><i data-lucide="calendar-days" class="h-3.5 w-3.5"></i>Calendar</button>
-            <button class="btn-o" data-act="lostrep"><i data-lucide="bar-chart-3" class="h-3.5 w-3.5"></i>Lost report</button>
-            <button class="btn-o" data-act="rr"><i data-lucide="shuffle" class="h-3.5 w-3.5"></i>Auto-assign: Off</button>
-            <button class="btn-o" data-act="bulkwa"><i data-lucide="message-circle" class="h-3.5 w-3.5"></i>Bulk WhatsApp</button>
-            <button class="btn-o" data-act="export"><i data-lucide="download" class="h-3.5 w-3.5"></i>Export CSV</button>
-            <button class="btn-p" data-act="new"><i data-lucide="plus" class="h-3.5 w-3.5"></i>Add lead</button>
+          <div class="ph-actions">
+            <div class="relative" id="amWrap">
+              <button id="amb" type="button" class="btn-o w-full" aria-haspopup="true" aria-expanded="false" aria-controls="amenu"><i data-lucide="more-horizontal" class="h-3.5 w-3.5 shrink-0"></i><span>More actions</span></button>
+              <div id="amenu" role="menu" class="pm-panel hidden" style="top:40px;width:230px">
+                <button type="button" role="menuitem" class="pm-item" data-act="cfg"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i><span>Pipeline settings</span></button>
+                <button type="button" role="menuitem" class="pm-item" data-act="cal"><i data-lucide="calendar-days" class="h-4 w-4"></i><span>Calendar</span></button>
+                <button type="button" role="menuitem" class="pm-item" data-act="lostrep"><i data-lucide="bar-chart-3" class="h-4 w-4"></i><span>Lost report</span></button>
+                <button type="button" role="menuitem" class="pm-item" data-act="rr"><i data-lucide="shuffle" class="h-4 w-4"></i><span>Auto-assign: Off</span></button>
+                <button type="button" role="menuitem" class="pm-item" data-act="bulkwa"><i data-lucide="message-circle" class="h-4 w-4"></i><span>Bulk WhatsApp</span></button>
+                <button type="button" role="menuitem" class="pm-item" data-act="export"><i data-lucide="download" class="h-4 w-4"></i><span>Export CSV</span></button>
+              </div>
+            </div>
+            <button class="btn-p" data-act="new"><i data-lucide="plus" class="h-3.5 w-3.5 shrink-0"></i><span>Add lead</span></button>
           </div>
         </div>
 
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="chips" class="flex gap-2 overflow-x-auto border-b border-line p-3"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search leads" placeholder="Search by name, phone, email or client" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search leads" placeholder="Search by name, phone, email or client">
             </label>
+            <select id="fsh" class="sel" aria-label="Show"></select>
+            <select id="fst" class="sel" aria-label="Stage"></select>
             <select id="fc" class="sel" aria-label="Client"></select>
             <select id="fs" class="sel" aria-label="Source"><option value="">All sources</option><option>Meta Lead Ad</option><option>Google Ads</option><option>Website</option><option>Manual</option></select>
             <select id="fa" class="sel" aria-label="Owner"></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="board" aria-label="Board view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="columns-3" class="h-4 w-4"></i></button>
-              <button data-v="list" aria-label="List view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
+            <select id="fr" class="sel" aria-label="Interest"><option value="">Any interest</option><option>Hot</option><option>Warm</option><option>Cold</option></select>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="board" aria-label="Board view" class="grid h-7 w-7 place-items-center"><i data-lucide="columns-3" class="h-4 w-4"></i></button>
+              <button data-v="list" aria-label="List view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="list" class="min-w-0"></div>

@@ -38,24 +38,27 @@
             <h1 class="truncate text-xl font-bold">Tasks</h1>
             <p class="text-xs text-mute sm:text-sm">Assign work to the team, track deadlines and move tasks through the board.</p>
           </div>
-          <button class="btn-p" data-act="new"><i data-lucide="plus" class="h-3.5 w-3.5"></i>New task</button>
+          <div class="ph-actions"><button class="btn-p" data-act="new"><i data-lucide="plus" class="h-3.5 w-3.5 shrink-0"></i><span>New task</span></button></div>
         </div>
 
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="chips" class="flex gap-2 overflow-x-auto border-b border-line p-3"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search tasks" placeholder="Search by task, client or person" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search tasks" placeholder="Search by task, client or person">
             </label>
+            <select id="fsh" class="sel" aria-label="Show"></select>
+            <select id="fs" class="sel" aria-label="Status"></select>
             <select id="fa" class="sel" aria-label="Assignee"></select>
             <select id="fc" class="sel" aria-label="Client"></select>
             <select id="fp" class="sel" aria-label="Priority"><option value="">All priorities</option><option>Urgent</option><option>High</option><option>Medium</option><option>Low</option></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="board" aria-label="Board view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="columns-3" class="h-4 w-4"></i></button>
-              <button data-v="list" aria-label="List view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
+            <select id="fdu" class="sel" aria-label="Due date"><option value="">Any due date</option><option value="over">Overdue</option><option value="today">Due today</option><option value="week">Next 7 days</option><option value="later">Later</option></select>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="board" aria-label="Board view" class="grid h-7 w-7 place-items-center"><i data-lucide="columns-3" class="h-4 w-4"></i></button>
+              <button data-v="list" aria-label="List view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="list" class="min-w-0"></div>

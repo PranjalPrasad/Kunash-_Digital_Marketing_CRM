@@ -25,7 +25,7 @@
       body > *:not(#detail) { display: none !important; }
       #detail { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
       #detail > div { max-height: none !important; overflow: visible !important; box-shadow: none !important; border: 0 !important; }
-      #detail .overflow-y-auto { overflow: visible !important; }
+      #detail .overflow-y-auto, #detail .ov-b { overflow: visible !important; }
       #detail .no-print { display: none !important; }
     }
   </style>
@@ -47,30 +47,32 @@
             <h1 class="truncate text-xl font-bold">Invoices &amp; payments</h1>
             <p class="text-xs text-mute sm:text-sm">Bill clients, record payments and chase what is overdue.</p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button class="btn-o" data-act="csv"><i data-lucide="download" class="h-3.5 w-3.5"></i>Export CSV</button>
-            <button class="btn-o" data-act="newpro"><i data-lucide="file-plus" class="h-3.5 w-3.5"></i>Create proforma</button>
-            <button class="btn-p" data-form="invoice"><i data-lucide="plus" class="h-3.5 w-3.5"></i>Create invoice</button>
+          <div class="ph-actions">
+            <button class="btn-o" data-act="csv"><i data-lucide="download" class="h-3.5 w-3.5 shrink-0"></i><span>Export CSV</span></button>
+            <button class="btn-o" data-act="newpro"><i data-lucide="file-plus" class="h-3.5 w-3.5 shrink-0"></i><span>Create proforma</span></button>
+            <button class="btn-p" data-form="invoice"><i data-lucide="plus" class="h-3.5 w-3.5 shrink-0"></i><span>Create invoice</span></button>
           </div>
         </div>
 
-        <div id="mod" class="flex w-fit max-w-full overflow-x-auto rounded-lg bg-bg p-0.5"></div>
+        <div id="mod" class="flex w-fit max-w-full overflow-x-auto rounded-full bg-bg p-0.5"></div>
 
         <div id="alert"></div>
         <section id="kpis" class="kp"></section>
 
         <div id="invCard" class="card">
-          <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
-          <div class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search invoices" placeholder="Search by invoice number or client" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search invoices" placeholder="Search by invoice number or client">
             </label>
+            <select id="fst" class="sel" aria-label="Status"></select>
             <select id="fc" class="sel" aria-label="Client"></select>
+            <select id="fdu" class="sel" aria-label="Due date"><option value="">Any due date</option><option value="over">Overdue</option><option value="week">Due in 7 days</option><option value="later">Due later</option></select>
             <select id="so" class="sel" aria-label="Sort"><option value="new">Sort: Newest</option><option value="due">Sort: Due date</option><option value="amt">Sort: Amount</option><option value="bal">Sort: Balance due</option></select>
-            <div id="vt" class="flex shrink-0 rounded-lg bg-bg p-0.5">
-              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="list" class="h-4 w-4"></i></button>
-              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center rounded-md"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
+            <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
+              <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
+              <button data-v="cards" aria-label="Card view" class="grid h-7 w-7 place-items-center"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
             </div>
           </div>
           <div id="list" class="min-w-0"></div>

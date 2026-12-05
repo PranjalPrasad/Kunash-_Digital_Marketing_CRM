@@ -46,19 +46,21 @@
             <h1 class="truncate text-xl font-bold">Reports</h1>
             <p id="sub" class="text-xs text-mute sm:text-sm"></p>
           </div>
-          <div class="no-print flex flex-wrap gap-2">
-            <button class="btn-o" data-act="csv"><i data-lucide="download" class="h-3.5 w-3.5"></i>Export CSV</button>
-            <button class="btn-o" data-act="print"><i data-lucide="printer" class="h-3.5 w-3.5"></i>Print / PDF</button>
-            <button class="btn-o" data-form="schedule"><i data-lucide="calendar-clock" class="h-3.5 w-3.5"></i>Schedule</button>
-            <button class="btn-p" data-form="report"><i data-lucide="file-plus" class="h-3.5 w-3.5"></i>Generate report</button>
+          <div class="no-print ph-actions">
+            <button class="btn-o" data-act="csv"><i data-lucide="download" class="h-3.5 w-3.5 shrink-0"></i><span>Export CSV</span></button>
+            <button class="btn-o" data-act="print"><i data-lucide="printer" class="h-3.5 w-3.5 shrink-0"></i><span>Print / PDF</span></button>
+            <button class="btn-o" data-form="schedule"><i data-lucide="calendar-clock" class="h-3.5 w-3.5 shrink-0"></i><span>Schedule</span></button>
+            <button class="btn-p" data-form="report"><i data-lucide="file-plus" class="h-3.5 w-3.5 shrink-0"></i><span>Generate report</span></button>
           </div>
         </div>
 
-        <div class="no-print card flex flex-wrap items-center gap-2 p-3">
-          <span class="flex items-center gap-1.5 text-xs font-medium text-mute"><i data-lucide="sliders-horizontal" class="h-3.5 w-3.5"></i>Filters</span>
-          <select id="fp" class="sel" aria-label="Period"><option>Last 3 months</option><option selected>Last 6 months</option><option>Last 12 months</option><option>This year</option></select>
-          <select id="fc" class="sel" aria-label="Client"></select>
-          <select id="fl" class="sel" aria-label="Platform"><option value="">All platforms</option><option>Meta</option><option>Google Ads</option></select>
+        <div class="no-print card">
+          <div class="tb-row" style="border-bottom:0">
+            <select id="fp" class="sel" aria-label="Period"><option>Last 3 months</option><option selected>Last 6 months</option><option>Last 12 months</option><option>This year</option></select>
+            <select id="fc" class="sel" aria-label="Client"></select>
+            <select id="fl" class="sel" aria-label="Platform"><option value="">All platforms</option><option>Meta</option><option>Google Ads</option></select>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i><span>Reset</span></button>
+          </div>
         </div>
 
         <section id="kpis" class="kp"></section>
@@ -89,7 +91,7 @@
         <section id="expsec" class="rw r21"></section>
 
         <div class="no-print card">
-          <div id="tabs" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" role="tablist"></div>
+          <div id="tabs" class="ov-tabs" role="tablist"></div>
           <div id="rep" class="min-w-0"></div>
         </div>
 

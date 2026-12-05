@@ -158,8 +158,8 @@
   /* ---------- button in the Leads header ---------- */
   const bar = $('[data-act="export"]');
   if (bar) {
-    const b = document.createElement('button'); b.className = 'btn-o';
-    b.innerHTML = '<i data-lucide="upload" class="h-3.5 w-3.5"></i>Import CSV'; b.onclick = open;
+    const b = document.createElement('button'); b.className = 'pm-item'; b.type = 'button'; b.setAttribute('role', 'menuitem');
+    b.innerHTML = '<i data-lucide="upload" class="h-4 w-4"></i><span>Import CSV</span>'; b.onclick = open;
     bar.before(b); A.icons();
   }
   A.leadImport = { parseTable, parseExcel, decode, toLead };

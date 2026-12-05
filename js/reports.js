@@ -1,6 +1,6 @@
 /* Reports page only. Figures are generated sample data: replace calc() with API data later. */
 (function () {
-  const A = window.AdDesk, $ = (s) => document.querySelector(s);
+  const A = window.AdDesk, $ = (s) => document.querySelector(s), $n = (s) => $(s) || document.createElement('div');
   const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
   const MO = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
   const PERIODS = { 'Last 3 months': 3, 'Last 6 months': 6, 'Last 12 months': 12, 'This year': 11 };
@@ -14,6 +14,7 @@
     { n: 'Urban Brew Café', b: 1.0, g: 0.018, cpl: 230, ms: 0.9, cv: 0.14 }, { n: 'FitZone Gym', b: 0.85, g: 0.012, cpl: 190, ms: 1, cv: 0.09 },
     { n: 'Glow Salon', b: 0.65, g: 0.022, cpl: 200, ms: 1, cv: 0.16 }, { n: 'Green Basket', b: 0.55, g: 0.025, cpl: 210, ms: 0.3, cv: 0.11 },
     { n: 'Nest Interiors', b: 0.5, g: 0.03, cpl: 410, ms: 0.65, cv: 0.08 }, { n: 'Zenith Motors', b: 1.1, g: 0.028, cpl: 650, ms: 0.55, cv: 0.06 },
+    { n: 'Bright Smiles Dental', b: 0.45, g: 0.02, cpl: 240, ms: 0.7, cv: 0.15 }, { n: 'EduSpark Classes', b: 0.6, g: 0.026, cpl: 260, ms: 0.55, cv: 0.1 },
   ];
   A.clients = CL.map((c) => c.n);
   const spendAt = (c, m) => c.b * (1 + c.g * m * 4) * (1 + 0.06 * Math.sin(m * 1.3 + c.n.length));
@@ -50,8 +51,9 @@
     $('#kpis').innerHTML = K.map(([i, l, v, k, good]) => {
       const d = P ? pct(T[k], P[k]) : null;
       const chip = d == null ? '<span class="chip" style="background:var(--hover);color:var(--mute)">No earlier data</span>' : `<span class="chip ${good === 0 ? '' : (d >= 0) === (good > 0) ? '' : 'dn'}" ${good === 0 ? 'style="background:var(--hover);color:var(--mute)"' : ''}>${ic(d >= 0 ? 'arrow-up-right' : 'arrow-down-right', 'h-3 w-3')}${Math.abs(d).toFixed(1)}%</span>`;
-      return `<div class="card"><div class="flex min-w-0 items-center gap-2.5 p-3 pb-2"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div><div class="mx-2 mb-2 flex min-w-0 items-center gap-1.5 rounded-md bg-bg px-2 py-1 text-[11px] text-mute">${chip}<span class="truncate">${P ? 'vs previous period' : ''}</span></div></div>`;
+      return `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div><div class="kc-f">${chip}<span class="kc-s">${P ? 'vs previous period' : ''}</span></div></div>`;
     }).join('');
+    $n('#fclr').classList.toggle('hidden', st.p === 'Last 6 months' && !st.c && !st.pl);
     $('#sub').textContent = `${st.p}, ${st.c || 'all clients'}${st.pl ? ', ' + st.pl : ''}. Sample figures.`;
   }
 
@@ -110,15 +112,25 @@
     { id: 3, type: 'Campaign report', client: 'Urban Brew Café', period: 'Last 6 months', format: 'PDF', by: 'Riya Shah', when: '12 Oct' },
     { id: 4, type: 'Client monthly report', client: 'Glow Salon', period: 'Last 3 months', format: 'PDF', by: 'John Doe', when: '1 Oct' },
     { id: 5, type: 'Performance summary', client: 'All clients', period: 'Last 12 months', format: 'PDF', by: 'John Doe', when: '1 Sep' },
+    { id: 6, type: 'Campaign report', client: 'Kapoor Jewellers', period: 'Last 3 months', format: 'PDF', by: 'Kabir Jain', when: '15 Nov' },
+    { id: 7, type: 'Lead report', client: 'Zenith Motors', period: 'Last 3 months', format: 'Excel (CSV)', by: 'Neha Rao', when: '14 Nov' },
+    { id: 8, type: 'Client monthly report', client: 'Bright Smiles Dental', period: 'Last 3 months', format: 'PDF', by: 'Riya Shah', when: '1 Nov' },
+    { id: 9, type: 'Performance summary', client: 'FitZone Gym', period: 'Last 6 months', format: 'PDF', by: 'John Doe', when: '24 Oct' },
+    { id: 10, type: 'Lead report', client: 'EduSpark Classes', period: 'This year', format: 'Excel (CSV)', by: 'Neha Rao', when: '20 Oct' },
+    { id: 11, type: 'Campaign report', client: 'Nest Interiors', period: 'Last 6 months', format: 'PDF', by: 'Kabir Jain', when: '5 Oct' },
+    { id: 12, type: 'Client monthly report', client: 'Green Basket', period: 'Last 3 months', format: 'PDF', by: 'Riya Shah', when: '1 Oct' },
   ];
   let S = [
     { id: 1, type: 'Performance summary', client: 'All clients', freq: 'Weekly (Monday)', email: 'john@addesk.in', format: 'PDF', next: '23 Nov', active: true },
     { id: 2, type: 'Client monthly report', client: 'Glow Salon', freq: 'Monthly (1st)', email: 'pooja@glowsalon.in', format: 'PDF', next: '1 Dec', active: true },
     { id: 3, type: 'Lead report', client: 'FitZone Gym', freq: 'Weekly (Monday)', email: 'sandeep@fitzone.in', format: 'Excel (CSV)', next: '23 Nov', active: false },
+    { id: 4, type: 'Client monthly report', client: 'Kapoor Jewellers', freq: 'Monthly (1st)', email: 'anita@kapoorjewellers.in', format: 'PDF', next: '1 Dec', active: true },
+    { id: 5, type: 'Campaign report', client: 'Zenith Motors', freq: 'Weekly (Monday)', email: 'rohit@zenithmotors.in', format: 'PDF', next: '23 Nov', active: true },
+    { id: 6, type: 'Lead report', client: 'Bright Smiles Dental', freq: 'Monthly (1st)', email: 'meera@brightsmiles.in', format: 'Excel (CSV)', next: '1 Dec', active: true },
   ];
   const ib = (act, id, icon, label, k = '') => `<button class="ibtn" data-act="${act}" data-id="${id}" data-k="${k}" aria-label="${label}" title="${label}">${ic(icon, 'h-3.5 w-3.5')}</button>`;
   function reports() {
-    $('#tabs').innerHTML = [['gen', 'Generated reports', G.length], ['sch', 'Scheduled reports', S.length]].map(([k, l, n]) => { const on = st.tab === k; return `<button role="tab" aria-selected="${on}" data-tab="${k}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${on ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${l} <span class="ml-0.5 text-[11px] text-mute">${n}</span></button>`; }).join('');
+    $('#tabs').innerHTML = [['gen', 'Generated reports', G.length], ['sch', 'Scheduled reports', S.length]].map(([k, l, n]) => `<button role="tab" aria-selected="${st.tab === k}" data-tab="${k}" class="ov-tab">${l}<small>${n}</small></button>`).join('');
     const fmt = (f) => `<span class="chip whitespace-nowrap" style="background:var(--hover);color:var(--mute)">${f}</span>`;
     const empty = (t) => `<div class="grid place-items-center gap-2 px-4 py-10 text-center"><div class="ico">${ic('file-text')}</div><b>${t}</b></div>`;
     $('#rep').innerHTML = st.tab === 'gen'
@@ -142,7 +154,8 @@
     const tb = e.target.closest('[data-tab]'); if (tb) { st.tab = tb.dataset.tab; reports(); A.icons(); return; }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, id = +b.dataset.id;
-    if (a === 'csv') { csvFile(tableRows(D), 'client-performance.csv'); A.toast('Exported client performance'); }
+    if (a === 'clear') { Object.assign(st, { p: 'Last 6 months', c: '', pl: '' }); $n('#fp').value = 'Last 6 months'; $n('#fc').value = ''; $n('#fl').value = ''; render(); }
+    else if (a === 'csv') { csvFile(tableRows(D), 'client-performance.csv'); A.toast('Exported client performance'); }
     else if (a === 'print') window.print();
     else if (a === 'download') {
       const g = G.find((x) => x.id === id);
@@ -153,9 +166,9 @@
     else if (a === 'toggle') { const x = S.find((s) => s.id === id); x.active = !x.active; A.toast(x.type + (x.active ? ' resumed' : ' paused')); reports(); A.icons(); }
     else if (a === 'del') { const x = (b.dataset.k === 'gen' ? G : S).find((r) => r.id === id); A.openForm('reportDelete', { id, kind: b.dataset.k, label: x.type + ', ' + x.client }); }
   });
-  const bind = (sel, key) => $(sel).addEventListener('change', (e) => { st[key] = e.target.value; render(); });
+  const bind = (sel, key) => $n(sel).addEventListener('change', (e) => { st[key] = e.target.value; render(); });
   bind('#fp', 'p'); bind('#fc', 'c'); bind('#fl', 'pl');
-  $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
+  $n('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
 
   document.addEventListener('form:saved', ({ detail: { key, data, vals } }) => {
     const today = '18 Nov';
