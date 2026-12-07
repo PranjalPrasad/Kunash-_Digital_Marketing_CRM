@@ -1,6 +1,6 @@
 /* Users & roles page only. Sample data: replace `U` with API data (GET /api/users) later. */
 (function () {
-  const A = window.AdDesk, $ = (s) => document.querySelector(s);
+  const A = window.AdDesk, $ = (s) => document.querySelector(s), $n = (s) => $(s) || document.createElement('div');
   const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
   const AV = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('');
   const ME = 'John Doe', PAGE = 8;
@@ -43,11 +43,22 @@
     mk(12, 'Sandeep Patil', 'sandeep@fitzonegym.in', 'Client viewer', ['FitZone Gym'], false, '5 days ago', 'Active', 'Aug 2025'),
     mk(13, 'Pooja Desai', 'pooja@glowsalon.in', 'Client viewer', ['Glow Salon'], false, 'Never', 'Invited', 'Nov 2026'),
     mk(14, 'Meera Joshi', 'meera@brightsmiles.in', 'Client admin', ['Bright Smiles Dental'], false, '2 months ago', 'Disabled', 'Nov 2025'),
+    mk(15, 'Manish Kulkarni', 'manish@kunashmedia.com', 'Accountant', CL.slice(), true, 'Today, 9:30 am', 'Active', 'May 2025'),
+    mk(16, 'Tanvi Kamat', 'tanvi@kunashmedia.com', 'Ads manager', ['Royal Tiffin', 'Pune Pedal Cycles', 'Urban Brew Café'], true, '2 days ago', 'Active', 'Jul 2025'),
+    mk(17, 'Isha Bhatt', 'isha@kunashmedia.com', 'Designer', ['Green Basket', 'Royal Tiffin', 'Pune Pedal Cycles'], false, 'Never', 'Invited', 'Nov 2026'),
+    mk(18, 'Imran Shaikh', 'imran@greenbasket.in', 'Client admin', ['Green Basket'], false, 'Yesterday', 'Active', 'Jul 2025'),
+    mk(19, 'Karan Malhotra', 'karan@nestinteriors.in', 'Client admin', ['Nest Interiors'], false, '4 days ago', 'Active', 'Sep 2025'),
+    mk(20, 'Priya Kulkarni', 'priya@eduspark.in', 'Client admin', ['EduSpark Classes'], true, 'Today, 7:55 am', 'Active', 'Aug 2025'),
+    mk(21, 'Rohit Bhosale', 'rohit@zenithmotors.in', 'Client admin', ['Zenith Motors'], false, 'Last week', 'Active', 'Jan 2025'),
+    mk(22, 'Sana Shaikh', 'sana@urbanbrew.in', 'Client viewer', ['Urban Brew Café'], false, '3 weeks ago', 'Active', 'Sep 2025'),
+    mk(23, 'Nisha Rao', 'nisha@brightsmiles.in', 'Client viewer', ['Bright Smiles Dental'], false, 'Never', 'Invited', 'Nov 2026'),
+    mk(24, 'Anil Deshmukh', 'anil@punepedal.in', 'Client admin', ['Pune Pedal Cycles'], false, '4 months ago', 'Disabled', 'Feb 2025'),
   ];
   const find = (id) => U.find((u) => u.id === +id);
   const log = (u, t) => u.log.unshift([ME, t, 'Just now']);
   const owners = () => U.filter((u) => u.role === OWNER && u.status !== 'Disabled');
-  $('#fr').innerHTML = '<option value="">All roles</option>' + RN.map((r) => `<option>${r}</option>`).join('');
+  $n('#fr').innerHTML = '<option value="">All roles</option>' + RN.map((r) => `<option>${r}</option>`).join('');
+  $n('#fc').innerHTML = '<option value="">All client access</option>' + CL.map((c) => `<option>${c}</option>`).join('');
 
   /* UI helpers */
   const GREY = 'style="background:var(--hover);color:var(--mute)"', ORG = 'style="background:var(--soft);color:var(--or)"';
@@ -58,13 +69,13 @@
   const ib = (act, id, icon, label) => `<button class="ibtn" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon, 'h-3.5 w-3.5')}</button>`;
   const actions = (u) => ib('view', u.id, 'eye', 'View') + ib('access', u.id, 'building-2', 'Client access') + ib('edit', u.id, 'pencil', 'Edit');
 
-  const st = { tab: 'Users', q: '', r: '', s: '', page: 1, narrow: false };
-  const filtered = () => { const q = st.q.trim().toLowerCase(); return U.filter((u) => (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) && (!st.r || u.role === st.r) && (!st.s || u.status === st.s)).sort((a, b) => RN.indexOf(a.role) - RN.indexOf(b.role) || a.name.localeCompare(b.name)); };
+  const st = { tab: 'Users', q: '', r: '', s: '', m: '', c: '', page: 1, narrow: false };
+  const filtered = () => { const q = st.q.trim().toLowerCase(); return U.filter((u) => (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) && (!st.r || u.role === st.r) && (!st.s || u.status === st.s) && (!st.m || (st.m === 'on') === u.mfa) && (!st.c || u.role === OWNER || u.clients.includes(st.c))).sort((a, b) => RN.indexOf(a.role) - RN.indexOf(b.role) || a.name.localeCompare(b.name)); };
 
   function kpis() {
     const staff = U.filter((u) => !isClient(u.role));
     const K = [['users', 'Total users', U.length], ['circle-check', 'Active', U.filter((u) => u.status === 'Active').length], ['briefcase', 'Agency staff', staff.length], ['building-2', 'Client users', U.length - staff.length], ['shield-alert', 'Staff without MFA', staff.filter((u) => !u.mfa && u.status !== 'Disabled').length], ['mail', 'Pending invites', U.filter((u) => u.status === 'Invited').length]];
-    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card flex min-w-0 items-center gap-2.5 p-3"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl">${l}</div><div class="truncate text-lg font-bold leading-tight">${v}</div></div></div>`).join('');
+    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
   }
 
   function usersView() {
@@ -99,8 +110,8 @@
 
   function render() {
     kpis();
-    $('#tabs').innerHTML = ['Users', 'Roles & access'].map((t) => `<button role="tab" aria-selected="${st.tab === t}" data-act="tab" data-tab="${t}" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2 text-xs font-medium ${st.tab === t ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink'}">${t}</button>`).join('');
-    $('#bar').classList.toggle('hidden', st.tab !== 'Users'); $('#bar').classList.toggle('flex', st.tab === 'Users');
+    $('#tabs').innerHTML = [['Users', U.length], ['Roles & access', RN.length]].map(([t, n]) => `<button role="tab" aria-selected="${st.tab === t}" data-act="tab" data-tab="${t}" class="ov-tab">${t}<small>${n}</small></button>`).join('');
+    $('#bar').classList.toggle('hidden', st.tab !== 'Users'); $n('#fclr').classList.toggle('hidden', !(st.q || st.r || st.s || st.m || st.c));
     st.tab === 'Users' ? usersView() : rolesView();
     A.icons();
   }
@@ -114,16 +125,16 @@
     closeDetail(); cur = u.id;
     const row = (l, v) => `<div class="grid grid-cols-[110px_minmax(0,1fr)] gap-2 py-1.5 text-[13px]"><span class="text-mute">${l}</span><span class="min-w-0 break-words font-medium">${v}</span></div>`;
     const el = document.createElement('div');
-    el.id = 'detail'; el.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6';
-    el.innerHTML = `<aside role="dialog" aria-modal="true" aria-label="User details" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]">
-      <div class="flex shrink-0 items-center gap-2.5 border-b border-line p-4"><div class="av h-10 w-10 text-xs">${AV(u.name)}</div><div class="min-w-0 flex-1"><h2 class="truncate text-base font-semibold">${u.name}</h2><span class="block truncate text-xs text-mute">${u.email}</span></div>${chip(u.status, SK[u.status])}<button data-close aria-label="Close" class="ibtn">${ic('x', 'h-4 w-4')}</button></div>
-      <div class="scr min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    el.id = 'detail'; el.className = 'ov';
+    el.innerHTML = `<aside role="dialog" aria-modal="true" aria-label="User details" class="ov-box">
+      <div class="ov-h"><div class="av h-10 w-10 text-xs">${AV(u.name)}</div><div class="min-w-0 flex-1"><h2>${u.name}</h2><span class="block truncate text-xs text-mute">${u.email}</span></div>${chip(u.status, SK[u.status])}<button data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="scr ov-b space-y-4">
         <div class="divide-y divide-line">${row('Role', u.role)}${row('Phone', u.phone)}${row('Added', u.created)}${row('Last login', u.last)}${row('Two-step login', u.mfa ? 'On (authenticator app)' : 'Off' + (isClient(u.role) ? '' : '. Recommended for all agency staff.'))}</div>
         <div><h3 class="mb-1 text-xs font-semibold text-mute">What this role can do</h3><p class="text-[13px]">${ROLES[u.role].d}</p><p class="mt-1 text-xs text-mute">Cannot: ${ROLES[u.role].no}</p></div>
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Client access</h3>${u.role === OWNER ? '<p class="text-[13px]">Owner can open every client.</p>' : u.clients.length ? `<div class="flex flex-wrap gap-1.5">${u.clients.map((c) => chip(c, 'g')).join('')}</div>` : '<p class="text-[13px] text-[var(--amb)]">No clients assigned yet. This user cannot open any client.</p>'}</div>
         <div><h3 class="mb-2 text-xs font-semibold text-mute">Recent activity</h3><div class="space-y-1.5">${u.log.slice(0, 6).map(([w, t, when]) => `<div class="flex items-start justify-between gap-3 text-[13px]"><span class="min-w-0">${t} <span class="text-xs text-mute">by ${w}</span></span><span class="shrink-0 text-xs text-mute">${when}</span></div>`).join('')}</div></div>
       </div>
-      <div class="flex shrink-0 flex-wrap gap-2 border-t border-line p-3"><button class="btn-p" data-act="edit" data-id="${u.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="access" data-id="${u.id}">${ic('building-2', 'h-3.5 w-3.5')}Client access</button><button class="btn-o" data-act="pwd" data-id="${u.id}">${ic('key-round', 'h-3.5 w-3.5')}Reset password</button>${u.mfa ? `<button class="btn-o" data-act="mfa" data-id="${u.id}">${ic('shield-off', 'h-3.5 w-3.5')}Reset MFA</button>` : ''}${u.status === 'Invited' ? `<button class="btn-o" data-act="resend" data-id="${u.id}">${ic('mail', 'h-3.5 w-3.5')}Resend invite</button>` : ''}<button class="btn-o ml-auto" data-act="toggle" data-id="${u.id}">${u.status === 'Disabled' ? 'Enable user' : 'Disable user'}</button></div></aside>`;
+      <div class="ov-ft start"><button class="btn-p" data-act="edit" data-id="${u.id}">${ic('pencil', 'h-3.5 w-3.5')}Edit</button><button class="btn-o" data-act="access" data-id="${u.id}">${ic('building-2', 'h-3.5 w-3.5')}Client access</button><button class="btn-o" data-act="pwd" data-id="${u.id}">${ic('key-round', 'h-3.5 w-3.5')}Reset password</button>${u.mfa ? `<button class="btn-o" data-act="mfa" data-id="${u.id}">${ic('shield-off', 'h-3.5 w-3.5')}Reset MFA</button>` : ''}${u.status === 'Invited' ? `<button class="btn-o" data-act="resend" data-id="${u.id}">${ic('mail', 'h-3.5 w-3.5')}Resend invite</button>` : ''}<button class="btn-o ml-auto" data-act="toggle" data-id="${u.id}">${u.status === 'Disabled' ? 'Enable user' : 'Disable user'}</button></div></aside>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
     document.body.append(el); document.body.classList.add('overflow-hidden'); A.icons(); $('#detail .scr').scrollTop = keep;
   }
@@ -133,10 +144,10 @@
   function accessDialog(u) {
     closeAcc();
     const el = document.createElement('div');
-    el.id = 'acc'; el.className = 'fixed inset-0 z-[55] flex items-center justify-center bg-black/40 p-3 sm:p-6';
+    el.id = 'acc'; el.className = 'ov'; el.style.zIndex = 55;
     const one = isClient(u.role), body = u.role === OWNER ? '<p class="p-4 text-[13px]">Agency owners can open every client. Nothing to assign.</p>' :
-      `<div class="min-h-0 flex-1 overflow-y-auto p-4"><p class="mb-3 text-xs text-mute">${one ? 'Client users are tied to exactly one client.' : 'Pick the clients this person can open. They will not see any others.'}</p>${one ? '' : '<label class="mb-2 flex items-center gap-2 text-[13px] font-medium"><input type="checkbox" id="all"> Select all</label>'}<div class="grid gap-1.5 sm:grid-cols-2">${CL.map((c) => `<label class="flex min-w-0 items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-[13px]"><input type="${one ? 'radio' : 'checkbox'}" name="cl" value="${c}" ${u.clients.includes(c) ? 'checked' : ''}><span class="truncate">${c}</span></label>`).join('')}</div></div>`;
-    el.innerHTML = `<form role="dialog" aria-modal="true" aria-label="Client access" class="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:max-h-[90dvh]"><div class="flex items-center justify-between border-b border-line px-4 py-3"><h2 class="truncate text-base font-semibold">Client access: ${u.name}</h2><button type="button" data-close aria-label="Close" class="ibtn">${ic('x', 'h-4 w-4')}</button></div>${body}<div class="flex justify-end gap-2 border-t border-line px-4 py-3"><button type="button" data-close class="h-9 rounded-lg border border-line px-4 font-medium hover:bg-hov">Cancel</button>${u.role === OWNER ? '' : '<button class="h-9 rounded-lg bg-brand px-4 font-semibold text-white">Save access</button>'}</div></form>`;
+      `<div class="ov-b"><p class="mb-3 text-xs text-mute">${one ? 'Client users are tied to exactly one client.' : 'Pick the clients this person can open. They will not see any others.'}</p>${one ? '' : '<label class="mb-2 flex items-center gap-2 text-[13px] font-medium"><input type="checkbox" id="all"> Select all</label>'}<div class="grid gap-1.5 sm:grid-cols-2">${CL.map((c) => `<label class="flex min-w-0 items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-[13px]"><input type="${one ? 'radio' : 'checkbox'}" name="cl" value="${c}" ${u.clients.includes(c) ? 'checked' : ''}><span class="truncate">${c}</span></label>`).join('')}</div></div>`;
+    el.innerHTML = `<form role="dialog" aria-modal="true" aria-label="Client access" class="ov-box"><div class="ov-h"><h2>Client access: ${u.name}</h2><button type="button" data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>${body}<div class="ov-ft"><button type="button" data-close class="ov-no">Cancel</button>${u.role === OWNER ? '' : '<button class="ov-ok">Save access</button>'}</div></form>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeAcc(); });
     const all = el.querySelector('#all'); if (all) all.onchange = () => el.querySelectorAll('input[name=cl]').forEach((c) => (c.checked = all.checked));
     el.querySelector('form').addEventListener('submit', (e) => {
@@ -166,12 +177,12 @@
       u.status = u.status === 'Disabled' ? 'Active' : 'Disabled'; log(u, u.status === 'Disabled' ? 'User disabled. All sessions ended' : 'User enabled'); A.toast(`${u.name} is now ${u.status.toLowerCase()}`); render(); detail(u.id);
     }
     else if (a === 'prev') { st.page--; render(); } else if (a === 'next') { st.page++; render(); }
-    else if (a === 'clear') { Object.assign(st, { q: '', r: '', s: '', page: 1 }); $('#q').value = ''; $('#fr').value = ''; $('#fs').value = ''; render(); }
+    else if (a === 'clear') { Object.assign(st, { q: '', r: '', s: '', m: '', c: '', page: 1 }); $('#q').value = ''; ['#fr', '#fs', '#fm', '#fc'].forEach((i) => ($n(i).value = '')); render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; if ($('#acc')) { e.preventDefault(); closeAcc(); } else closeDetail(); });
 
-  const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
-  bind('#q', 'q', 'input'); bind('#fr', 'r'); bind('#fs', 's');
+  const bind = (id, key, ev = 'change') => $n(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
+  bind('#q', 'q', 'input'); bind('#fr', 'r'); bind('#fs', 's'); bind('#fm', 'm'); bind('#fc', 'c');
 
   /* Saved forms */
   document.addEventListener('form:saved', ({ detail: { key, data, vals } }) => {
@@ -182,7 +193,7 @@
       if (!isClient(r) && data.client !== 'Not applicable') { A.toast('Client is only for client roles. Set it to Not applicable'); return; }
       const u = mk(Math.max(0, ...U.map((x) => x.id)) + 1, data.name.trim(), email, r, isClient(r) ? [data.client] : r === OWNER || data.access === 'All clients' ? (r === OWNER ? [] : CL.slice()) : [], false, 'Never', 'Invited', 'Nov 2026');
       if (data.phone) u.phone = data.phone;
-      log(u, 'Invited as ' + r); U.unshift(u); Object.assign(st, { tab: 'Users', page: 1, q: '', r: '', s: '' }); $('#q').value = ''; $('#fr').value = ''; $('#fs').value = '';
+      log(u, 'Invited as ' + r); U.unshift(u); Object.assign(st, { tab: 'Users', page: 1, q: '', r: '', s: '' }); $('#q').value = ''; $n('#fr').value = ''; $n('#fs').value = '';
       render(); A.toast('Invite sent to ' + email);
       if (!isClient(r) && r !== OWNER && data.access !== 'All clients') accessDialog(u);
     } else if (key === 'userEdit') {

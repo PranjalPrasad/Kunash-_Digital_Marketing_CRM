@@ -37,20 +37,23 @@
             <h1 class="truncate text-xl font-bold">Users &amp; roles</h1>
             <p class="text-xs text-mute sm:text-sm">Invite staff and clients, set their role and choose which clients they can open.</p>
           </div>
-          <button class="btn-p" data-form="userInvite"><i data-lucide="user-plus" class="h-3.5 w-3.5"></i>Invite user</button>
+          <div class="ph-actions"><button class="btn-p" data-form="userInvite"><i data-lucide="user-plus" class="h-3.5 w-3.5 shrink-0"></i><span>Invite user</span></button></div>
         </div>
 
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <div id="tabs" role="tablist" class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2"></div>
-          <div id="bar" class="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <label class="flex h-8 min-w-[160px] flex-1 items-center gap-2 rounded-lg border border-line px-2.5 text-mute">
+          <div id="tabs" role="tablist" class="ov-tabs"></div>
+          <div id="bar" class="tb-row">
+            <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search users" placeholder="Search by name or email" class="w-full min-w-0 bg-transparent text-xs text-ink outline-none">
+              <input id="q" aria-label="Search users" placeholder="Search by name or email">
             </label>
             <select id="fr" class="sel" aria-label="Role"></select>
             <select id="fs" class="sel" aria-label="Status"><option value="">All status</option><option>Active</option><option>Invited</option><option>Disabled</option></select>
+            <select id="fm" class="sel" aria-label="Two-step login"><option value="">Any two-step login</option><option value="on">Two-step on</option><option value="off">Two-step off</option></select>
+            <select id="fc" class="sel" aria-label="Client access"></select>
+            <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
           </div>
           <div id="list" class="min-w-0"></div>
           <div id="pager" class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-mute"></div>
