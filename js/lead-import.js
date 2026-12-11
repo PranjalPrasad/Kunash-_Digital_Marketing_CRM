@@ -103,7 +103,7 @@
   function open() {
     rows = []; fileName = ''; close();
     const m = document.createElement('div');
-    m.id = 'li'; m.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3';
+    m.id = 'li'; m.className = 'fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3';
     m.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Import leads" class="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl">
       <div class="flex items-center justify-between border-b border-line p-4"><h2 class="text-base font-semibold">Import leads (Meta / CSV)</h2><button data-x class="ibtn" aria-label="Close">✕</button></div>
       <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
@@ -155,11 +155,12 @@
     };
   }
 
-  /* ---------- button in the Leads header ---------- */
+  /* ---------- "Import" tile, placed just before the Export CSV tile ---------- */
   const bar = $('[data-act="export"]');
   if (bar) {
-    const b = document.createElement('button'); b.className = 'pm-item'; b.type = 'button'; b.setAttribute('role', 'menuitem');
-    b.innerHTML = '<i data-lucide="upload" class="h-4 w-4"></i><span>Import CSV</span>'; b.onclick = open;
+    const b = document.createElement('button'); b.className = 'qa-item'; b.type = 'button';
+    b.innerHTML = '<span class="qa-ico"><i data-lucide="upload" class="h-4 w-4"></i></span><span class="min-w-0"><b>Import CSV / Excel</b><small>Upload leads from Meta, Google Sheets or any spreadsheet</small></span>';
+    b.onclick = open;
     bar.before(b); A.icons();
   }
   A.leadImport = { parseTable, parseExcel, decode, toLead };

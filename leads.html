@@ -18,6 +18,13 @@
       .btn-d { @apply inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--red)] px-3 text-xs font-medium text-[var(--red)] hover:bg-[var(--redbg)]; }
       .sel { @apply h-8 min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-ink; }
       .ibtn { @apply grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line text-mute hover:bg-hov hover:text-ink; }
+
+      /* Quick actions: always visible above the table (no dropdown) */
+      .qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem; }
+      .qa-item { @apply flex min-w-0 items-start gap-2.5 rounded-xl border border-line bg-card p-3 text-left hover:border-brand hover:bg-soft; }
+      .qa-ico { @apply grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-soft text-brand; }
+      .qa-item b { @apply block truncate text-[13px] font-semibold text-ink; }
+      .qa-item small { @apply block text-[11px] leading-snug text-mute; }
     }
   </style>
   <link rel="stylesheet" href="/css/app.css">
@@ -39,22 +46,20 @@
             <p class="text-xs text-mute sm:text-sm">Track every enquiry from Meta, Google and your clients’ websites through the pipeline.</p>
           </div>
           <div class="ph-actions">
-            <div class="relative" id="amWrap">
-              <button id="amb" type="button" class="btn-o w-full" aria-haspopup="true" aria-expanded="false" aria-controls="amenu"><i data-lucide="more-horizontal" class="h-3.5 w-3.5 shrink-0"></i><span>More actions</span></button>
-              <div id="amenu" role="menu" class="pm-panel hidden" style="top:40px;width:230px">
-                <button type="button" role="menuitem" class="pm-item" data-act="cfg"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i><span>Pipeline settings</span></button>
-                <button type="button" role="menuitem" class="pm-item" data-act="cal"><i data-lucide="calendar-days" class="h-4 w-4"></i><span>Calendar</span></button>
-                <button type="button" role="menuitem" class="pm-item" data-act="lostrep"><i data-lucide="bar-chart-3" class="h-4 w-4"></i><span>Lost report</span></button>
-                <button type="button" role="menuitem" class="pm-item" data-act="rr"><i data-lucide="shuffle" class="h-4 w-4"></i><span>Auto-assign: Off</span></button>
-                <button type="button" role="menuitem" class="pm-item" data-act="bulkwa"><i data-lucide="message-circle" class="h-4 w-4"></i><span>Bulk WhatsApp</span></button>
-                <button type="button" role="menuitem" class="pm-item" data-act="export"><i data-lucide="download" class="h-4 w-4"></i><span>Export CSV</span></button>
-              </div>
-            </div>
             <button class="btn-p" data-act="new"><i data-lucide="plus" class="h-3.5 w-3.5 shrink-0"></i><span>Add lead</span></button>
           </div>
         </div>
 
         <section id="kpis" class="kp"></section>
+
+        <section aria-label="Lead tools" class="qa-grid">
+          <button type="button" class="qa-item" data-act="cfg"><span class="qa-ico"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i></span><span class="min-w-0"><b>Pipeline settings</b><small>Add or rename stages, set attempt limits and score points</small></span></button>
+          <button type="button" class="qa-item" data-act="cal"><span class="qa-ico"><i data-lucide="calendar-days" class="h-4 w-4"></i></span><span class="min-w-0"><b>Calendar</b><small>Open leads grouped by follow-up date</small></span></button>
+          <button type="button" class="qa-item" data-act="lostrep"><span class="qa-ico"><i data-lucide="bar-chart-3" class="h-4 w-4"></i></span><span class="min-w-0"><b>Lost report</b><small>Why leads were lost, by reason, owner and client</small></span></button>
+          <button type="button" class="qa-item" data-act="rr"><span class="qa-ico"><i data-lucide="shuffle" class="h-4 w-4"></i></span><span class="min-w-0"><b>Auto-assign: Off</b><small>Give new leads to team members in turn</small></span></button>
+          <button type="button" class="qa-item" data-act="bulkwa"><span class="qa-ico"><i data-lucide="message-circle" class="h-4 w-4"></i></span><span class="min-w-0"><b>Bulk WhatsApp</b><small>Message all open leads in the current filter</small></span></button>
+          <button type="button" class="qa-item" data-act="export"><span class="qa-ico"><i data-lucide="download" class="h-4 w-4"></i></span><span class="min-w-0"><b>Export CSV</b><small>Download the leads shown in the current filter</small></span></button>
+          </section>
 
         <div class="card">
           <div class="tb-row">
@@ -90,3 +95,5 @@
   <script src="/js/lead-import.js"></script>
 </body>
 </html>
+
+
