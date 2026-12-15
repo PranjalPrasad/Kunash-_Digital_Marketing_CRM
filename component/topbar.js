@@ -59,7 +59,10 @@
   document.addEventListener('click', (e) => { if (!document.getElementById('profWrap').contains(e.target)) closeProf(); }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProf(); });
   document.getElementById('logoutBtn').onclick = () => {
-    [localStorage, sessionStorage].forEach((st) => { try { st.removeItem(SKEY); } catch (e) {} });
+    /* Real sign-out: tells the backend to cancel the refresh token, clears the browser and opens the login page. */
+    if (window.KunashApi) { window.KunashApi.logout(); return; }
+    /* Clear the tokens too ('kunash-auth'). If only the profile is removed, the login page still sees a token and sends you straight back. */
+    [localStorage, sessionStorage].forEach((st) => { try { st.removeItem(SKEY); st.removeItem('kunash-auth'); } catch (e) {} });
     if (A.audit && A.audit.record) { try { A.audit.record({ user: (me && me.name) || 'User', cat: 'Security', action: 'Logged out', entity: 'Session' }); } catch (e) {} }
     location.replace('index.html');
   };

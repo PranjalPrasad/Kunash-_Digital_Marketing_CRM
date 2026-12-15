@@ -55,11 +55,15 @@
 
         <div class="mt-5 flex flex-1 items-center justify-center py-2">
           <div class="w-full max-w-[380px]">
-            <h1 class="text-2xl font-bold">Welcome back</h1>
-            <p class="mt-1 text-mute">Sign in to manage your clients, campaigns and creatives.</p>
+            <h1 id="title" class="text-2xl font-bold">Welcome back</h1>
+            <p id="sub" class="mt-1 text-mute">Sign in to manage your clients, campaigns and creatives.</p>
 
             <div id="error" role="alert" class="mt-5 hidden items-start gap-2 rounded-lg bg-[var(--redbg)] px-3 py-2.5 text-xs font-medium text-[var(--red)]">
               <i data-lucide="alert-circle" class="mt-px h-4 w-4 shrink-0"></i><span id="errtext"></span>
+            </div>
+
+            <div id="info" role="status" class="mt-5 hidden items-start gap-2 rounded-lg bg-soft px-3 py-2.5 text-xs font-medium text-ink">
+              <i data-lucide="check-circle-2" class="mt-px h-4 w-4 shrink-0 text-brand"></i><span id="infotext"></span>
             </div>
 
             <form id="login" class="mt-4 space-y-3" novalidate>
@@ -96,12 +100,36 @@
               </button>
             </form>
 
-            <!-- Demo credentials -->
-            <div class="mt-4 rounded-xl border border-line p-2.5">
-              <div class="flex items-center gap-1.5 text-xs font-semibold"><i data-lucide="key-round" class="h-3.5 w-3.5 text-brand"></i> Demo credentials</div>
-              <p class="mt-0.5 text-xs text-mute">Click a role to fill the form. Password for all: <code class="rounded bg-hov px-1 font-semibold text-ink">Kunash@123</code></p>
-              <div id="demo" class="mt-2 grid grid-cols-3 gap-1.5"></div>
-            </div>
+            <!-- Step 2 of sign in: 6-digit code from the authenticator app (only for users with two-step login on) -->
+            <form id="mfaForm" class="mt-4 hidden space-y-3" novalidate>
+              <div>
+                <label for="code" class="mb-1.5 block text-xs font-semibold">Authentication code</label>
+                <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required
+                  class="h-10 w-full rounded-lg border border-line bg-card px-3 text-center text-lg tracking-[0.4em] text-ink placeholder:text-mute placeholder:tracking-normal focus:border-brand">
+              </div>
+              <button id="mfaSubmit" type="submit" class="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand font-semibold text-white hover:opacity-90 disabled:opacity-60">
+                <span id="mfaText">Verify and sign in</span>
+              </button>
+              <button type="button" id="mfaBack" class="w-full text-center text-xs font-medium text-brand hover:underline">Use a different account</button>
+            </form>
+
+            <!-- Opened from the email link: ?mode=reset|invite&token=... -->
+            <form id="resetForm" class="mt-4 hidden space-y-3" novalidate>
+              <div>
+                <label for="newpass" class="mb-1.5 block text-xs font-semibold">New password</label>
+                <input id="newpass" type="password" autocomplete="new-password" required
+                  class="h-10 w-full rounded-lg border border-line bg-card px-3 text-ink focus:border-brand">
+                <p class="mt-1 text-[11px] text-mute">At least 10 characters with an upper case letter, a lower case letter and a number.</p>
+              </div>
+              <div>
+                <label for="newpass2" class="mb-1.5 block text-xs font-semibold">Repeat the password</label>
+                <input id="newpass2" type="password" autocomplete="new-password" required
+                  class="h-10 w-full rounded-lg border border-line bg-card px-3 text-ink focus:border-brand">
+              </div>
+              <button id="resetSubmit" type="submit" class="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand font-semibold text-white hover:opacity-90 disabled:opacity-60">
+                <span id="resetText">Save password</span>
+              </button>
+            </form>
           </div>
         </div>
 
@@ -110,75 +138,179 @@
     </div>
   </div>
 
-  <script>
-    /* DEMO ONLY: these credentials live in the browser. Replace authenticate() with a real API call before going live. */
-    const USERS = [
-      { email: 'owner@kunash.com',   name: 'John Doe',     role: 'Agency owner' },
-      { email: 'manager@kunash.com', name: 'Asha Patil',   role: 'Manager' },
-      { email: 'ads@kunash.com',     name: 'Rohan Mehta',  role: 'Ads manager' },
-      { email: 'designer@kunash.com',name: 'Neha Kulkarni',role: 'Designer' },
-      { email: 'client@kunash.com',  name: 'Client Admin', role: 'Client admin' },
-      { email: 'viewer@kunash.com',  name: 'Client Viewer',role: 'Client viewer' }
-    ];
-    const PASSWORD = 'Kunash@123';
+  <!-- Forgot password overlay -->
+  <div id="fpOverlay" role="dialog" aria-modal="true" aria-labelledby="fpTitle"
+       style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;padding:16px;background:rgba(24,16,8,.55);backdrop-filter:blur(2px)">
+    <div class="w-full max-w-[400px] rounded-2xl border border-line bg-card p-5 shadow-xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="fpTitle" class="text-base font-bold">Reset your password</h2>
+          <p class="mt-1 text-xs text-mute">Enter the email of your account. We will send a link to choose a new password.</p>
+        </div>
+        <button type="button" id="fpClose" aria-label="Close" class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-mute hover:bg-hov">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
 
+      <div id="fpMsg" role="status" class="mt-4 hidden items-start gap-2 rounded-lg px-3 py-2.5 text-xs font-medium"></div>
+
+      <form id="fpForm" class="mt-4 space-y-3" novalidate>
+        <div>
+          <label for="fpEmail" class="mb-1.5 block text-xs font-semibold">Email</label>
+          <div class="relative">
+            <i data-lucide="mail" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mute"></i>
+            <input id="fpEmail" type="email" autocomplete="email" placeholder="you@agency.com" required
+              class="h-10 w-full rounded-lg border border-line bg-card pl-9 pr-3 text-ink placeholder:text-mute focus:border-brand">
+          </div>
+        </div>
+        <button id="fpSubmit" type="submit" class="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand font-semibold text-white hover:opacity-90 disabled:opacity-60">
+          <span id="fpText">Send reset link</span>
+        </button>
+        <button type="button" id="fpCancel" class="w-full text-center text-xs font-medium text-brand hover:underline">Back to sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <script>window.KUNASH_PUBLIC = true;</script>
+  <script src="/js/api.js"></script>
+  <script>
+    const K = window.KunashApi;
     const $ = (id) => document.getElementById(id);
     const email = $('email'), pass = $('password'), err = $('error');
+    const params = new URLSearchParams(location.search);
+    const linkMode = params.get('mode'), linkToken = params.get('token');   // from the invite / forgot-password email
+    let mfaToken = null;
 
-    function authenticate(e, p) {
-      const u = USERS.find(x => x.email === e.trim().toLowerCase());
-      return u && p === PASSWORD ? u : null;
+    function show(el, on) { el.classList.toggle('hidden', !on); el.classList.toggle('flex', on && (el === err || el === $('info'))); }
+    function showError(msg) { hideInfo(); $('errtext').textContent = msg; show(err, true); }
+    function hideError() { show(err, false); }
+    function showInfo(msg) { hideError(); $('infotext').textContent = msg; show($('info'), true); }
+    function hideInfo() { show($('info'), false); }
+    function busy(btn, label, on, text) { btn.disabled = on; label.textContent = on ? text : label.dataset.t; }
+    ['btntext', 'mfaText', 'resetText'].forEach((id) => { $(id).dataset.t = $(id).textContent; });
+
+    function screen(which) {
+      show($('login'), which === 'login'); show($('mfaForm'), which === 'mfa'); show($('resetForm'), which === 'reset');
+      const t = { login: ['Welcome back', 'Sign in to manage your clients, campaigns and creatives.'],
+                  mfa: ['Two-step login', 'Open your authenticator app and enter the 6-digit code.'],
+                  reset: [linkMode === 'invite' ? 'Set your password' : 'Choose a new password',
+                          linkMode === 'invite' ? 'Welcome to Kunash CRM. Pick a password to finish setting up your account.' : 'Pick a new password for your account.'] }[which];
+      $('title').textContent = t[0]; $('sub').textContent = t[1];
+      lucide.createIcons();
     }
-    function showError(msg) { $('errtext').textContent = msg; err.classList.remove('hidden'); err.classList.add('flex'); }
-    function hideError() { err.classList.add('hidden'); err.classList.remove('flex'); }
 
-    // Already signed in? Go straight to the dashboard.
-    try { if (localStorage.getItem('kunash-session') || sessionStorage.getItem('kunash-session')) location.replace('dashboard.html'); } catch (e) {}
-
-    // Demo role chips
-    $('demo').innerHTML = USERS.map((u, i) =>
-      `<button type="button" data-i="${i}" class="min-w-0 rounded-lg border border-line px-2 py-1 text-left hover:bg-hov">
-         <b class="block truncate text-xs">${u.role}</b></button>`).join('');
-    $('demo').onclick = (ev) => {
-      const b = ev.target.closest('button'); if (!b) return;
-      email.value = USERS[b.dataset.i].email; pass.value = PASSWORD; hideError(); pass.focus();
-    };
+    // Already signed in? Go straight to the dashboard (not when opening a password link).
+    if (!linkToken && K.isLoggedIn()) location.replace('dashboard.html');
+    if (linkToken && (linkMode === 'reset' || linkMode === 'invite')) { screen('reset'); $('newpass').focus(); }
 
     // Show / hide password
     $('toggle').onclick = () => {
-      const show = pass.type === 'password';
-      pass.type = show ? 'text' : 'password';
-      $('toggle').innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="h-4 w-4"></i>`;
-      $('toggle').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      const on = pass.type === 'password';
+      pass.type = on ? 'text' : 'password';
+      $('toggle').innerHTML = `<i data-lucide="${on ? 'eye-off' : 'eye'}" class="h-4 w-4"></i>`;
+      $('toggle').setAttribute('aria-label', on ? 'Hide password' : 'Show password');
       lucide.createIcons();
     };
 
-    $('forgot').onclick = () => showError('Password reset is not set up yet. Please contact your agency owner.');
+    // Forgot password: opens an overlay. The answer is the same whether or not the email exists.
+    const fp = $('fpOverlay'), fpEmail = $('fpEmail'), fpMsg = $('fpMsg');
+    function fpMessage(text, ok) {
+      fpMsg.textContent = text;
+      fpMsg.className = 'mt-4 flex items-start gap-2 rounded-lg px-3 py-2.5 text-xs font-medium ' +
+        (ok ? 'bg-soft text-ink' : 'bg-[var(--redbg)] text-[var(--red)]');
+    }
+    function fpClear() { fpMsg.className = 'mt-4 hidden'; fpMsg.textContent = ''; }
+    function fpOpen() {
+      hideError(); hideInfo(); fpClear();
+      fpEmail.value = email.value.trim();
+      $('fpSubmit').disabled = false; $('fpText').textContent = 'Send reset link';
+      fp.style.display = 'flex';
+      lucide.createIcons();
+      fpEmail.focus();
+    }
+    function fpClose() { fp.style.display = 'none'; email.focus(); }
+    $('forgot').onclick = fpOpen;
+    $('fpClose').onclick = fpClose;
+    $('fpCancel').onclick = fpClose;
+    fp.addEventListener('mousedown', (ev) => { if (ev.target === fp) fpClose(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && fp.style.display === 'flex') fpClose(); });
+    $('fpForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); fpClear();
+      const v = fpEmail.value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(v)) { fpEmail.focus(); return fpMessage('Enter a valid email address.', false); }
+      $('fpSubmit').disabled = true; $('fpText').textContent = 'Sending…';
+      try {
+        await K.forgotPassword(v);
+        email.value = v;
+        fpMessage('If this email belongs to an account, a reset link is on its way. It works for 60 minutes.', true);
+        $('fpText').textContent = 'Send again';
+      } catch (e) {
+        fpMessage(e.message || 'Could not send the email. Please try again.', false);
+        $('fpText').textContent = 'Send reset link';
+      }
+      $('fpSubmit').disabled = false;
+    });
 
     // Theme toggle (shares the key used by the app's topbar)
     $('theme').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('theme', d ? 'dark' : 'light'); } catch (e) {} };
 
-    $('login').addEventListener('submit', (ev) => {
-      ev.preventDefault(); hideError();
+    // Step 1: email + password
+    $('login').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); hideError(); hideInfo();
       if (!email.value.trim() || !pass.value) return showError('Enter both your email and password.');
       if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) return showError('Enter a valid email address.');
-
-      $('submit').disabled = true; $('btntext').textContent = 'Signing in…';
-      setTimeout(() => {
-        const user = authenticate(email.value, pass.value);
-        if (!user) {
-          $('submit').disabled = false; $('btntext').textContent = 'Sign in';
-          pass.value = ''; pass.focus();
-          return showError('Incorrect email or password. Please try again.');
-        }
-        const session = JSON.stringify({ email: user.email, name: user.name, role: user.role, at: Date.now() });
-        try { (($('remember').checked ? localStorage : sessionStorage)).setItem('kunash-session', session); } catch (e) {}
+      busy($('submit'), $('btntext'), true, 'Signing in…');
+      try {
+        const r = await K.login(email.value.trim(), pass.value, $('remember').checked);
+        if (r.mfaRequired) { mfaToken = r.mfaToken; busy($('submit'), $('btntext'), false); screen('mfa'); $('code').value = ''; $('code').focus(); return; }
         location.href = 'dashboard.html';
-      }, 500);
+      } catch (e) {
+        busy($('submit'), $('btntext'), false);
+        pass.value = ''; pass.focus();
+        showError(e.message || 'Could not sign in. Please try again.');
+      }
+    });
+
+    // Step 2: authenticator code
+    $('mfaForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); hideError();
+      const code = $('code').value.trim();
+      if (!/^\d{6}$/.test(code)) return showError('Enter the 6-digit code from your authenticator app.');
+      busy($('mfaSubmit'), $('mfaText'), true, 'Checking…');
+      try {
+        await K.verifyMfa(mfaToken, code, $('remember').checked);
+        location.href = 'dashboard.html';
+      } catch (e) {
+        busy($('mfaSubmit'), $('mfaText'), false);
+        $('code').value = ''; $('code').focus();
+        if (e.status === 401 && /token/i.test(e.message)) { mfaToken = null; screen('login'); }
+        showError(e.message || 'That code did not work. Try the next one.');
+      }
+    });
+    $('mfaBack').onclick = () => { mfaToken = null; hideError(); screen('login'); pass.value = ''; pass.focus(); };
+
+    // Invite / reset link: set the password
+    $('resetForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault(); hideError();
+      const a = $('newpass').value, b = $('newpass2').value;
+      if (a.length < 10) return showError('Use at least 10 characters.');
+      if (!/[A-Z]/.test(a) || !/[a-z]/.test(a) || !/\d/.test(a)) return showError('Add an upper case letter, a lower case letter and a number.');
+      if (a !== b) return showError('The two passwords are not the same.');
+      busy($('resetSubmit'), $('resetText'), true, 'Saving…');
+      try {
+        await K.resetPassword(linkToken, a);
+        history.replaceState(null, '', 'index.html');
+        busy($('resetSubmit'), $('resetText'), false);
+        screen('login'); $('newpass').value = ''; $('newpass2').value = '';
+        showInfo('Password saved. Sign in with your new password.'); pass.focus();
+      } catch (e) {
+        busy($('resetSubmit'), $('resetText'), false);
+        showError(e.message);
+      }
     });
 
     lucide.createIcons();
-    email.focus();
+    if (!linkToken) email.focus();
   </script>
 </body>
 </html>

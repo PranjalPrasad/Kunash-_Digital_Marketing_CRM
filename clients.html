@@ -48,16 +48,16 @@
         <section id="kpis" class="kp"></section>
 
         <div class="card">
-          <!-- Toolbar -->
+          <!-- Toolbar. Package and manager options are filled from the backend by clients.js -->
           <div class="tb-row">
             <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
               <input id="q" aria-label="Search clients" placeholder="Search by name, contact or email">
             </label>
             <select id="fs" class="sel" aria-label="Status"><option value="">All status</option><option>Active</option><option>Inactive</option></select>
-            <select id="fp" class="sel" aria-label="Package"><option value="">All packages</option><option>Starter</option><option>Growth</option><option>Premium</option></select>
-            <select id="fm" class="sel" aria-label="Manager"></select>
-            <select id="so" class="sel" aria-label="Sort"><option value="name">Sort: Name</option><option value="spend">Sort: Ad spend</option><option value="leads">Sort: Leads</option><option value="new">Sort: Newest</option></select>
+            <select id="fp" class="sel" aria-label="Package"><option value="">All packages</option></select>
+            <select id="fm" class="sel" aria-label="Manager"><option value="">All managers</option></select>
+            <select id="so" class="sel" aria-label="Sort"><option value="name">Sort: Name</option><option value="spend">Sort: Ad spend</option><option value="leads">Sort: Leads</option><option value="new" selected>Sort: Newest</option></select>
             <button id="xp" class="btn-o" aria-pressed="false"><i data-lucide="tags" class="h-3.5 w-3.5"></i><span>Show products</span></button>
             <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
               <button data-v="table" aria-label="Table view" class="grid h-7 w-7 place-items-center"><i data-lucide="list" class="h-4 w-4"></i></button>
@@ -72,8 +72,9 @@
     </main>
   </div>
 
+  <!-- js/data.js (sample data) is removed: everything comes from the API -->
+  <script src="/js/api.js"></script>
   <script src="/component/modals.js"></script>
-  <script src="/js/data.js"></script>
   <script src="/component/sidebar.js"></script>
   <script src="/component/topbar.js"></script>
   <script src="/js/clients.js"></script>

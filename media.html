@@ -46,14 +46,16 @@
         <section id="kpis" class="kp"></section>
 
         <div class="card">
+          <div id="busy" class="hidden border-b border-line bg-soft px-3 py-2 text-xs font-medium text-brand" role="status" aria-live="polite"></div>
           <div class="tb-row">
             <label class="tb-s">
               <i data-lucide="search" class="h-3.5 w-3.5 shrink-0"></i>
-              <input id="q" aria-label="Search media" placeholder="Search by file name, tag or folder">
+              <input id="q" aria-label="Search media" placeholder="Search by file name or tag">
             </label>
+            <select id="fcl" class="sel" aria-label="Client"></select>
             <select id="ffo" class="sel" aria-label="Folder"></select>
             <select id="fty" class="sel" aria-label="Type"></select>
-            <select id="so" class="sel" aria-label="Sort"><option value="new">Sort: Newest</option><option value="name">Sort: Name</option><option value="size">Sort: Size</option></select>
+            <select id="so" class="sel" aria-label="Sort"><option value="new">Sort: Newest</option><option value="old">Sort: Oldest</option><option value="name">Sort: Name</option><option value="size">Sort: Size</option></select>
             <button id="fclr" type="button" class="btn-o hidden" data-act="clear"><i data-lucide="x" class="h-3.5 w-3.5"></i><span>Clear</span></button>
             <div id="vt" class="flex shrink-0 justify-self-start bg-bg p-0.5">
               <button data-v="grid" aria-label="Grid view" class="grid h-7 w-7 place-items-center"><i data-lucide="layout-grid" class="h-4 w-4"></i></button>
@@ -61,7 +63,7 @@
             </div>
           </div>
           <div id="selbar"></div>
-          <div id="list" class="min-w-0"></div>
+          <div id="list" class="min-w-0" aria-live="polite"></div>
           <div id="pager" class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-mute"></div>
         </div>
 
@@ -69,6 +71,7 @@
     </main>
   </div>
 
+  <script src="/js/api.js"></script>
   <script src="/component/modals.js"></script>
   <script src="/component/sidebar.js"></script>
   <script src="/component/topbar.js"></script>

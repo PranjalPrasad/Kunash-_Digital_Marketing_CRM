@@ -1,7 +1,9 @@
-/* Lead import (Meta Lead Ads CSV / any CSV or TSV). Loads after js/leads.js.
-   Reads UTF-16 (Meta) and UTF-8 files, tab / comma / semicolon separated. */
+/* Lead import (Meta Lead Ads CSV / any CSV or TSV / Excel). Loads after js/leads.js.
+   Reads UTF-16 (Meta) and UTF-8 files, tab / comma / semicolon separated.
+   The file is parsed in the browser; the cleaned leads are then saved by the backend (POST /api/leads/import)
+   through A.leadsApi.addMany() in leads.js. Duplicate check uses the leads already loaded from the backend. */
 (function () {
-  const A = window.AdDesk;
+  const A = window.AdDesk, K = window.KunashApi;
   const $ = (s, r = document) => r.querySelector(s);
 
   /* ---------- decoding + parsing ---------- */
@@ -96,7 +98,7 @@
       ${[['In file', rows.length], ['New to import', fresh.length], ['Duplicates skipped', dup + bad], ['Hot / Warm / Cold', c('Hot') + ' / ' + c('Warm') + ' / ' + c('Cold')]]
         .map(([k, v]) => `<div class="rounded-lg border border-line p-2"><div class="text-[11px] text-mute">${k}</div><b class="text-base">${v}</b></div>`).join('')}</div>
       <div class="max-h-64 overflow-auto rounded-lg border border-line"><table class="w-full min-w-[560px] text-xs"><thead class="sticky top-0 bg-card text-left text-mute"><tr><th class="p-2">#</th><th>Name</th><th>Phone</th><th>City</th><th>Details</th><th>Interest</th></tr></thead><tbody>
-      ${fresh.map((l, i) => `<tr class="border-t border-line align-top"><td class="p-2 text-mute">${i + 1}</td><td class="pr-2 font-medium">${esc(l.name)}</td><td class="whitespace-nowrap pr-2">${esc(l.phone)}</td><td class="pr-2">${esc(l.city)}</td><td class="pr-2 text-mute">${esc((l.answers || []).map((a) => a[1]).join(" · "))}</td><td>${l.rating}</td></tr>`).join('')}</tbody></table></div>
+      ${fresh.map((l, i) => `<tr class="border-t border-line align-top"><td class="p-2 text-mute">${i + 1}</td><td class="pr-2 font-medium">${esc(l.name)}</td><td class="whitespace-nowrap pr-2">${esc(l.phone)}</td><td class="pr-2">${esc(l.city)}</td><td class="pr-2 text-mute">${esc((l.answers || []).map((a) => a[1]).join(' · '))}</td><td>${l.rating}</td></tr>`).join('')}</tbody></table></div>
       ${dup + bad ? `<p class="text-xs text-mute">Skipped: ${dup} already in CRM / repeated in file${bad ? `, ${bad} without phone or email` : ''}.</p>` : ''}`;
     $('#li-go').disabled = !fresh.length; $('#li-go').textContent = fresh.length ? `Import ${fresh.length} leads` : 'Nothing to import';
   }
@@ -130,7 +132,8 @@
     ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('bg-soft'); }));
     dz.addEventListener('drop', (e) => readFile(e.dataTransfer.files[0]));
 
-    /* Google Sheet: the sheet must be published (File > Share > Publish to web > CSV) or shared as "anyone with link" */
+    /* Google Sheet: the sheet must be published (File > Share > Publish to web > CSV) or shared as "anyone with link".
+       Only the last-used link is remembered in this browser, for convenience. */
     try { $('#li-url').value = localStorage.getItem('adesk_sheet_url') || ''; } catch (e) { /* ignore */ }
     $('#li-fetch').onclick = async () => {
       let u = $('#li-url').value.trim(); if (!u) return;
@@ -144,14 +147,17 @@
       } catch (err) { console.error(err); A.toast('Could not load the sheet. In Google Sheets use File > Share > Publish to web > CSV and paste that link.'); }
       $('#li-fetch').textContent = 'Load sheet';
     };
+    /* Template for the person to fill in: a download, not CRM data */
     $('#li-sample').onclick = () => {
-      const csv = 'full_name,phone_number,email,city,campaign_name,created_time,which_type_of_home_are_you_looking_for?,what_is_your_approximate_budget?,when_would_you_prefer_to_visit_the_site?\nRahul Sharma,9876543210,rahul@example.com,Pune,Rahatani property 18 Nov Campaign,2026-11-18,2 BHK,Below 85 lakhs,As soon as possible\n';
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'leads-sample.csv'; document.body.append(a); a.click(); a.remove();
+      const csv = 'full_name,phone_number,email,city,campaign_name,created_time,which_type_of_home_are_you_looking_for?,what_is_your_approximate_budget?,when_would_you_prefer_to_visit_the_site?\n';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'leads-template.csv'; document.body.append(a); a.click(); a.remove();
     };
-    $('#li-go').onclick = () => {
-      const { fresh } = stat();
+    $('#li-go').onclick = async () => {
+      const { fresh } = stat(); if (!fresh.length) return;
+      const btn = $('#li-go'); btn.disabled = true; btn.textContent = 'Importing…';
       fresh.forEach((l) => { l.followup = l.rating === 'Cold' ? '' : A.leadsApi.TODAY; l.file = fileName; });
-      const n = A.leadsApi.addMany(fresh); close(); A.toast(n + ' leads imported');
+      try { const n = await A.leadsApi.addMany(fresh); close(); A.toast(n + ' leads imported'); }
+      catch (err) { btn.disabled = false; paint(); if (K) K.showError(err); else A.toast(err.message); }
     };
   }
 

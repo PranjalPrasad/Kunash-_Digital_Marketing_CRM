@@ -1,5 +1,5 @@
 /* Shared preview artwork for Creatives and Media library. Pure code (SVG + CSS), no image or video files needed.
-   Replace with real file URLs from your storage later. */
+   When a creative has a real file URL from the backend, the real image/video is shown instead. */
 (function () {
   const PV_CSS = `/* ================= CREATIVE PREVIEWS (image / carousel / video) ================= */
 .pv{position:relative;container-type:inline-size;overflow:hidden;isolation:isolate;background:var(--bg)}
@@ -139,95 +139,242 @@
   A.pv = { esc, ini, art, logo, scene, product, emblem, playBtn, prog, pal };
 })();
 
-/* Creatives & approvals page only. Sample data: replace `C` with API data later. */
+/* Creatives & approvals page: connected to the Spring Boot backend (port 8099). No dummy data.
+
+   Backend (CreativeController, base /api/creatives) + Media library (MediaFileController):
+     POST /clients/{id}/media (multipart: files)  -> uploads the files, returns their ids      (Media library)
+     GET  /creatives                              list (paged)       GET  /creatives/{id}         { creative, versions }
+     POST /creatives                              { clientId, title, format, offer, caption, link, mediaFileIds, submit }
+     PUT  /creatives/{id}                         { title, productId, campaignId, offer, caption, link }
+     POST /creatives/{id}/versions                { note, offer, caption, link, mediaFileIds }
+     POST /creatives/{id}/submit | /remind        no body
+     POST /creatives/{id}/approve | /request-changes   { comment, decidedByName }
+     POST /creatives/{id}/comments                { text }
+     GET  /creatives/{id}/history                 activity log
+     GET  /media/{id}/download?inline=true | /media/{id}/thumbnail   need the token, so they are fetched as blobs
+
+   A creative's files are uploaded to the Media library first, then the creative is created with their ids. */
 (function () {
-  const A = window.AdDesk, $ = (s) => document.querySelector(s);
+  const A = window.AdDesk, K = window.KunashApi, $ = (s) => document.querySelector(s);
+  if (!A) throw new Error('window.AdDesk is missing: load /component/modals.js before creatives.js');
+  if (!K) throw new Error('/js/api.js must be loaded before creatives.js');
+  if (typeof A.toast !== 'function') A.toast = (m) => { console.warn('[toast]', m); alert(m); };
+  if (typeof A.icons !== 'function') A.icons = () => { if (window.lucide) window.lucide.createIcons(); };
   const PV = A.pv || { esc: (t) => String(t == null ? '' : t), art: () => '', logo: () => '', scene: () => '', product: () => '', emblem: () => '', playBtn: '', prog: '', pal: () => [] };
+  const { esc } = PV;
   const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
   const PAGE = 8;
-  A.clients = ['Sharma Garments', 'Kapoor Jewellers', 'Urban Brew Café', 'FitZone Gym', 'Glow Salon', 'Green Basket', 'Bright Smiles Dental', 'Nest Interiors', 'EduSpark Classes', 'Zenith Motors'];
-  const CONTACT = { 'Sharma Garments': 'Rakesh Sharma', 'Kapoor Jewellers': 'Anita Kapoor', 'Urban Brew Café': 'Vikram Nair', 'FitZone Gym': 'Sandeep Patil', 'Glow Salon': 'Pooja Desai', 'Green Basket': 'Imran Shaikh', 'Bright Smiles Dental': 'Meera Joshi', 'Nest Interiors': 'Karan Malhotra', 'EduSpark Classes': 'Priya Kulkarni', 'Zenith Motors': 'Rohit Bhosale' };
-  const FI = { Image: 'image', Carousel: 'layers', Video: 'circle-play' };
   const W = 'Waiting for approval', CH = 'Changes requested';
+  const ORIGIN = (() => { const b = K.baseUrl || K.base || K.BASE_URL || ''; try { return /^https?:/.test(b) ? new URL(b).origin : location.protocol + '//' + location.hostname + ':8099'; } catch (e) { return location.protocol + '//' + location.hostname + ':8099'; } })();
+  const fullUrl = (p) => (/^https?:/i.test(p) ? p : p.startsWith('/api/') ? ORIGIN + p : ORIGIN + '/api' + (p.startsWith('/') ? p : '/' + p));
 
-  /* status, days waiting, extra: { offer, caption, reason, approvedBy, comments:[[who, role, text, when]] } */
-  const mk = (id, title, client, format, v, campaign, status, days, x = {}) => ({
-    id, title, client, format, version: v, campaign, status, days,
-    offer: x.offer || '', caption: x.caption || 'Shop now and save big this season.', link: x.link || 'https://' + client.toLowerCase().replace(/[^a-z]/g, '') + '.in/offers',
-    designer: id % 2 ? 'Priya Menon' : 'Arjun Das', reason: x.reason || '', approvedBy: x.approvedBy || '',
-    versions: Array.from({ length: v }, (_, i) => [v - i, i ? 'Revised after feedback' : 'Latest version']),
-    log: x.log || [['Priya Menon', 'Team', 'Uploaded v' + v + ' and submitted for approval', days ? days + ' days ago' : 'Today']],
-  });
-  let C = [
-    mk(1, 'Diwali carousel', 'Sharma Garments', 'Carousel', 3, 'Diwali Sale 2026', 'Approved', 0, { offer: '30% off on selected styles', caption: 'Light up your festive wardrobe with handpicked styles.', approvedBy: 'Rakesh Sharma, 12 Nov', log: [['Rakesh Sharma', 'Client', 'Approved v3', '12 Nov'], ['Priya Menon', 'Team', 'Uploaded v3 and submitted for approval', '11 Nov']] }),
-    mk(2, 'Festive reel', 'Sharma Garments', 'Video', 2, 'Diwali Sale 2026', 'Approved', 0, { offer: 'Free delivery above ₹1,999', caption: 'See the festive collection in motion.', approvedBy: 'Rakesh Sharma, 13 Nov' }),
-    mk(3, 'Offer banner', 'Urban Brew Café', 'Image', 2, 'Cold Coffee Offer', 'Outdated', 0, { offer: 'Cold coffee ₹180', caption: 'Beat the heat with our signature cold coffee.', reason: 'Price changed: Cold coffee ₹180 to ₹160 (1 hr ago). The live ad may show the wrong price.', approvedBy: 'Vikram Nair, 2 Nov', log: [['System', 'System', 'Flagged outdated after price change. Task created for designer.', '1 hr ago'], ['Vikram Nair', 'Client', 'Approved v2', '2 Nov']] }),
-    mk(4, 'Menu story', 'Urban Brew Café', 'Image', 1, 'Cold Coffee Offer', 'Approved', 0, { offer: 'Fresh brews all day', caption: 'Our full menu, brewed fresh every morning.', approvedBy: 'Vikram Nair, 3 Nov' }),
-    mk(5, 'Winter lookbook', 'Nest Interiors', 'Carousel', 1, 'Winter Collection', W, 3, { offer: 'Flat 15% off sofas', caption: 'Cosy corners for the coldest months.' }),
-    mk(6, 'Sofa offer banner', 'Nest Interiors', 'Image', 2, 'Winter Collection', CH, 1, { offer: 'Flat 20% off', caption: 'Premium sofas, now at winter prices.', log: [['Karan Malhotra', 'Client', 'Please show the 20% off price larger and use the new logo.', 'Yesterday'], ['Arjun Das', 'Team', 'Uploaded v2 and submitted for approval', '3 days ago']] }),
-    mk(7, 'Showroom video', 'Zenith Motors', 'Video', 1, 'Year-end Car Fest', W, 1, { offer: 'Exchange bonus ₹30,000', caption: 'Walk through our new showroom.' }),
-    mk(8, 'Exchange offer banner', 'Zenith Motors', 'Image', 1, 'Year-end Car Fest', 'Outdated', 0, { offer: 'Exchange bonus ₹30,000', caption: 'Trade in your old car for a better deal.', reason: 'Offer changed: Exchange bonus ₹30,000 to ₹40,000 (3 hrs ago).', log: [['System', 'System', 'Flagged outdated after offer change. Task created for designer.', '3 hrs ago']] }),
-    mk(9, 'Batch fee banner', 'EduSpark Classes', 'Image', 1, 'Exam Prep Batch', 'Outdated', 0, { offer: 'Fee ₹12,000', caption: 'Limited seats in the new exam prep batch.', reason: 'Price changed: Batch fee ₹12,000 to ₹10,500 (yesterday).', log: [['System', 'System', 'Flagged outdated after price change. Task created for designer.', 'Yesterday']] }),
-    mk(10, 'Membership reel', 'FitZone Gym', 'Video', 1, 'Membership Drive', 'Approved', 0, { offer: 'Join at ₹999/month', caption: 'Train with the best coaches in town.', approvedBy: 'Sandeep Patil, 6 Nov' }),
-    mk(11, 'Bridal reel', 'Glow Salon', 'Video', 2, 'Bridal Package', 'Approved', 0, { offer: 'Bridal package ₹24,999', caption: 'Your big day, your best look.', approvedBy: 'Pooja Desai, 2 Nov' }),
-    mk(12, 'Wedding teaser', 'Kapoor Jewellers', 'Image', 1, '', 'Draft', 0, { offer: 'Wedding collection', caption: 'A sneak peek at our new bridal jewellery.', log: [['Arjun Das', 'Team', 'Created draft', 'Today']] }),
-    mk(13, 'Dhanteras reel', 'Kapoor Jewellers', 'Video', 1, 'Dhanteras Gold Fest', 'Approved', 0, { offer: 'Making charges 0%', caption: 'Bring home gold this Dhanteras.', approvedBy: 'Anita Kapoor, 20 Oct' }),
-    mk(14, 'Gold collection carousel', 'Kapoor Jewellers', 'Carousel', 1, 'Dhanteras Gold Fest', W, 2, { offer: 'Gold coins from ₹5,999', caption: 'Certified gold coins and festive jewellery.' }),
-    mk(15, 'Test drive reel', 'Zenith Motors', 'Video', 1, 'Year-end Car Fest', 'Approved', 0, { offer: 'Book a test drive', caption: 'Feel the drive before you decide.', approvedBy: 'Rohit Bhosale, 15 Nov' }),
-    mk(16, 'Healthy tiffin banner', 'Green Basket', 'Image', 2, 'Healthy Tiffin Launch', 'Approved', 0, { offer: 'Tiffin from ₹120', caption: 'Fresh, healthy tiffin delivered daily.', approvedBy: 'Imran Shaikh, 8 Nov' }),
-    mk(17, 'Fresh produce carousel', 'Green Basket', 'Carousel', 2, 'Healthy Tiffin Launch', CH, 2, { offer: 'Farm fresh, 15% off', caption: 'Fruits and vegetables picked this morning.', log: [['Imran Shaikh', 'Client', 'Please use a brighter photo on slide 2.', '2 days ago'], ['Priya Menon', 'Team', 'Uploaded v2 and submitted for approval', '4 days ago']] }),
-    mk(18, 'Smile makeover offer', 'Bright Smiles Dental', 'Image', 1, 'Smile Makeover', 'Approved', 0, { offer: 'Free dental check-up', caption: 'Book a free check-up this month.', approvedBy: 'Meera Joshi, 4 Nov' }),
-    mk(19, 'Clinic tour video', 'Bright Smiles Dental', 'Video', 1, 'Smile Makeover', W, 4, { offer: 'Painless treatments', caption: 'Take a quick tour of our clinic.' }),
-    mk(20, 'Exam toppers carousel', 'EduSpark Classes', 'Carousel', 1, 'Exam Prep Batch', 'Approved', 0, { offer: 'Meet our toppers', caption: 'Results that speak for themselves.', approvedBy: 'Priya Kulkarni, 10 Nov' }),
-    mk(21, 'Admission open reel', 'EduSpark Classes', 'Video', 1, 'Exam Prep Batch', CH, 1, { offer: 'Admissions open', caption: 'Join the new batch starting soon.', log: [['Priya Kulkarni', 'Client', 'Add the batch start date at the end of the video.', 'Yesterday'], ['Arjun Das', 'Team', 'Uploaded v1 and submitted for approval', '2 days ago']] }),
-    mk(22, 'Winter sale banner', 'Sharma Garments', 'Image', 1, '', 'Draft', 0, { offer: 'Winter sale: up to 40% off', caption: 'Warm styles at the lowest prices.', log: [['Priya Menon', 'Team', 'Created draft', 'Today']] }),
-    mk(23, 'New year gym offer', 'FitZone Gym', 'Image', 1, 'Membership Drive', W, 0, { offer: 'New year, new you: 25% off', caption: 'Start the year stronger.' }),
-    mk(24, 'Hair spa carousel', 'Glow Salon', 'Carousel', 1, 'Bridal Package', 'Outdated', 0, { offer: 'Hair spa ₹1,499', caption: 'Pamper your hair before the big day.', reason: 'Price changed: Hair spa ₹1,499 to ₹1,299 (2 hrs ago).', log: [['System', 'System', 'Flagged outdated after price change. Task created for designer.', '2 hrs ago']] }),
-  ];
-  const fileInfo = (f) => (f && f.size ? { src: URL.createObjectURL(f), kind: /^video\//.test(f.type) ? 'video' : 'image' } : {});
-  const find = (id) => C.find((c) => c.id === +id);
+  /* ------------------------------------------------------------------ helpers */
+  const listOf = (d) => (Array.isArray(d) ? d : (d && (d.content || d.items || d.data)) || []);
+  const nm = (v) => (v && typeof v === 'object' ? v.name || v.fullName || v.email || '' : v || '');
+  const errMsg = (e) => (e && (e.status === 401 || e.status === 403) ? 'Access denied or session expired. Please sign in again.' : (e && e.message) || 'Something went wrong');
+  const title = (v) => String(v || '').toLowerCase().replace(/_/g, ' ').replace(/^\w/, (m) => m.toUpperCase());
+  const fdate = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const ago = (iso) => {
+    if (!iso) return '';
+    const t = new Date(iso).getTime(); if (isNaN(t)) return '';
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (m < 1) return 'Just now'; if (m < 60) return m + ' min ago';
+    if (m < 1440) return Math.round(m / 60) + ' hr ago';
+    if (m < 43200) { const d = Math.round(m / 1440); return d === 1 ? 'Yesterday' : d + ' days ago'; }
+    return fdate(iso);
+  };
+  const statusUI = (v) => {
+    const s = String(v || '').toUpperCase();
+    if (/OUTDATED|STALE/.test(s)) return 'Outdated';
+    if (/CHANGE|REVISION|REJECT/.test(s)) return CH;
+    if (/DRAFT/.test(s)) return 'Draft';
+    if (/WAIT|PEND|REVIEW|SENT|SUBMIT/.test(s)) return W;
+    if (/APPROV/.test(s)) return 'Approved';
+    return title(v) || 'Draft';
+  };
+  const fmtUI = (v) => ({ IMAGE: 'Image', CAROUSEL: 'Carousel', VIDEO: 'Video' }[String(v || '').toUpperCase()] || title(v) || 'Image');
+  const fmtEnum = (v) => String(v || 'Image').toUpperCase().replace(/\s+/g, '_');
+  const roleUI = (r) => (/client/i.test(r || '') ? 'Client' : /system|auto/i.test(r || '') ? 'System' : 'Team');
   const TABS = ['All', W, CH, 'Outdated', 'Approved', 'Draft'];
-  $('#fc').innerHTML = '<option value="">All clients</option>' + A.clients.map((n) => `<option>${n}</option>`).join('');
-  $('#fd').innerHTML = '<option value="">All designers</option>' + [...new Set(C.map((c) => c.designer))].map((n) => `<option>${n}</option>`).join('');
-  $('#fcp').innerHTML = '<option value="">All campaigns</option><option value="-">Not linked to a campaign</option>' + [...new Set(C.map((c) => c.campaign).filter(Boolean))].map((n) => `<option>${n}</option>`).join('');
 
-  /* UI helpers */
+  /* ------------------------------------------------------------------ authenticated fetch (files and uploads need the token) */
+  const JWT = /^eyJ[\w-]+\.[\w-]+\.[\w-]*$/;
+  function findToken() {
+    for (const n of ['getToken', 'getAccessToken', 'token', 'accessToken']) { try { const v = typeof K[n] === 'function' ? K[n]() : K[n]; if (typeof v === 'string' && v) return v; } catch (e) { /* next */ } }
+    if (typeof A.getToken === 'function') { try { const t = A.getToken(); if (t) return t; } catch (e) { /* next */ } }
+    for (const name of ['localStorage', 'sessionStorage']) {
+      let s; try { s = window[name]; } catch (e) { continue; }
+      for (let i = 0; i < s.length; i++) {
+        let k, v; try { k = s.key(i); v = s.getItem(k); } catch (e) { continue; }
+        if (!v) continue;
+        if (v[0] === '"') { try { v = JSON.parse(v); } catch (e) { /* keep */ } }
+        if (typeof v === 'string' && JWT.test(v) && !/refresh/i.test(k)) return v;
+        if (typeof v === 'string' && v[0] === '{') { try { const o = JSON.parse(v); const t = o.accessToken || o.access_token || o.token; if (typeof t === 'string' && t) return t; } catch (e) { /* not json */ } }
+      }
+    }
+    return '';
+  }
+  async function authFetch(path, opts = {}, retry = true) {
+    const headers = Object.assign({ Accept: 'application/json' }, opts.headers || {});
+    const token = findToken(); if (token) headers.Authorization = 'Bearer ' + token;
+    let res;
+    try { res = await fetch(fullUrl(path), Object.assign({}, opts, { headers })); }
+    catch (e) { throw new Error('Cannot reach the server. Check that the backend is running on ' + ORIGIN); }
+    if (res.status === 401 && retry) { try { await K.get('/clients', { page: 0, size: 1 }); } catch (e) { /* api.js refreshes the token or redirects to login */ } return authFetch(path, opts, false); }
+    return res;
+  }
+  const blobs = new Map();
+  function blobUrl(path) {
+    if (blobs.has(path)) return blobs.get(path);
+    const p = (async () => {
+      const res = await authFetch(path, { headers: { Accept: '*/*' } });
+      if (!res.ok) { const e = new Error('File could not be loaded (' + res.status + ')'); e.status = res.status; throw e; }
+      return URL.createObjectURL(await res.blob());
+    })();
+    blobs.set(path, p); p.catch(() => blobs.delete(path));
+    return p;
+  }
+  const queue = []; let active = 0;
+  function pump() { while (active < 4 && queue.length) { const job = queue.shift(); active++; job().catch(() => {}).finally(() => { active--; pump(); }); } }
+  /* Real pictures: <img data-src="/api/media/.."> is replaced by the fetched blob. If it fails the placeholder tile stays. */
+  function hydrate(root) {
+    if (!root) return;
+    root.querySelectorAll('img[data-src]').forEach((img) => {
+      const path = img.dataset.src; img.removeAttribute('data-src');
+      queue.push(async () => {
+        try { const u = await blobUrl(path); if (img.isConnected) { img.src = u; img.classList.remove('opacity-0'); } }
+        catch (e) {
+          const alt = img.dataset.alt; if (alt && img.isConnected && !img.dataset.retry) { img.dataset.retry = '1'; try { const u = await blobUrl(alt); img.src = u; img.classList.remove('opacity-0'); return; } catch (e2) { /* fall through */ } }
+          console.warn('[creatives] could not load file:', path, e && e.status, e && e.message);
+          if (img.isConnected) { img.insertAdjacentHTML('afterend', '<span class="pv-lb">Could not load file' + (e && e.status ? ' (' + e.status + ')' : '') + '</span>'); img.remove(); }
+        }
+      });
+    });
+    pump();
+  }
+  let busyEl = null;
+  function busy(msg) {
+    if (!msg) { if (busyEl) { busyEl.remove(); busyEl = null; } return; }
+    if (!busyEl) { busyEl = document.createElement('div'); busyEl.className = 'fixed inset-0 z-[70] grid place-items-center bg-black/40'; document.body.append(busyEl); }
+    busyEl.innerHTML = `<div class="flex items-center gap-2 rounded-xl bg-card px-4 py-3 text-[13px] font-medium shadow-2xl">${ic('loader', 'h-4 w-4 animate-spin')}${esc(msg)}</div>`; A.icons();
+  }
+
+  /* ------------------------------------------------------------------ MAPPING: backend response -> UI row */
+  const normMedia = (f) => {
+    const ct = String(f.contentType ?? f.mimeType ?? '').toLowerCase(), t = String(f.mediaType ?? f.type ?? '').toUpperCase();
+    const id = f.mediaFileId ?? f.fileId ?? f.mediaId ?? f.id ?? (f.mediaFile && f.mediaFile.id);
+    return { id, name: f.name ?? f.fileName ?? '', video: t === 'VIDEO' || ct.startsWith('video/'), url: f.downloadUrl ?? f.url ?? (id != null ? `/api/media/${id}/download` : ''), thumb: f.thumbnailUrl ?? '' };
+  };
+  const inline = (u) => u + (u.includes('?') ? '&' : '?') + 'inline=true';
+  const imgPath = (m, big) => (big || !m.thumb ? inline(m.url) : m.thumb);
+  const norm = (r) => {
+    const status = statusUI(r.status), files = (r.media || []).map(normMedia).filter((m) => m.url), by = r.decidedByName || '';
+    if ((r.media || []).length && !files.length) console.warn('[creatives] this media item has no id or url I can read (send me this line):', r.media[0]);
+    return {
+      mediaCount: (r.media || []).length,
+      id: r.id, title: r.title || '', format: fmtUI(r.format ?? r.formatLabel), version: +r.currentVersion || 1, status, days: status === W ? (+r.waitingDays || 0) : 0,
+      client: r.clientName || '', clientId: r.clientId, campaign: r.campaignName || '', campaignId: r.campaignId, product: r.productName || '', productId: r.productId,
+      offer: r.offer || '', caption: r.caption || '', link: r.link || '', reason: r.outdatedReason || '',
+      approvedBy: by ? by + (r.decidedAt ? ', ' + fdate(r.decidedAt) : '') : '',
+      files, kind: files[0] && files[0].video ? 'video' : 'image', versions: [], log: [],
+    };
+  };
+  /* GET /creatives/{id} returns { creative, versions } */
+  const normDetail = (d) => {
+    const c = norm(d.creative || d);
+    const vs = (d.versions || []).map((v) => [+(v.version ?? v.versionNumber ?? v.number) || 0, v.note ?? v.changeNote ?? v.description ?? '']).sort((a, b) => b[0] - a[0]);
+    c.versions = vs.length ? vs.map(([n, t], i) => [n, t || (i ? 'Earlier version' : 'Latest version')]) : [[c.version, 'Latest version']];
+    return c;
+  };
+  const normLog = (x) => ({
+    who: nm(x.actorName ?? x.userName ?? x.actor ?? x.createdByName ?? x.createdBy ?? x.author) || 'System',
+    role: roleUI(x.actorRole ?? x.role ?? x.actorType ?? x.authorRole),
+    text: x.message ?? x.description ?? x.comment ?? x.text ?? x.action ?? '',
+    at: x.createdAt ?? x.at ?? x.timestamp ?? x.date ?? '',
+  });
+
+  /* ------------------------------------------------------------------ state + loading */
+  let C = [];
+  const clientIds = {};                                    // client name -> id
+  const find = (id) => C.find((c) => String(c.id) === String(id));
+  const st = { tab: 'All', q: '', c: '', f: '', cp: '', so: 'new', page: 1, view: 'cards', narrow: false, loading: true, error: '' };
+  { const fd = $('#fd'); if (fd) fd.remove(); }              // the API has no designer field, so this filter is removed
+
+  async function loadAll() {
+    const rows = [];
+    for (let page = 0; page < 50; page++) {
+      const part = listOf(await K.get('/creatives', { page, size: 100, sort: 'new' }));
+      rows.push(...part);
+      if (part.length < 100) break;
+    }
+    if (rows.length) console.info('[creatives] first row from API (check the field names):', rows[0]);
+    return rows.map(norm);
+  }
+  async function loadClients() {
+    const names = [];
+    try {
+      for (let page = 0; page < 50; page++) {
+        const part = listOf(await K.get('/clients', { page, size: 100 }));
+        part.forEach((c) => { const n = c.name || c.businessName || c.companyName; if (n) { clientIds[n] = c.id; names.push(n); } });
+        if (part.length < 100) break;
+      }
+    } catch (e) { /* a role without access to /clients: use the client names that came with the creatives */ }
+    C.forEach((c) => { if (c.client && !(c.client in clientIds)) { clientIds[c.client] = c.clientId; names.push(c.client); } });
+    A.clients = [...new Set(names)].sort();           // also used by the Upload form
+  }
+  const opts = (sel, first, items, keep) => { const el = $(sel); el.innerHTML = first + items.map((n) => `<option>${esc(n)}</option>`).join(''); el.value = items.includes(keep) || keep === '-' ? keep : ''; };
+  function fillFilters() {
+    opts('#fc', '<option value="">All clients</option>', A.clients || [], st.c);
+    opts('#fcp', '<option value="">All campaigns</option><option value="-">Not linked to a campaign</option>', [...new Set(C.map((c) => c.campaign).filter(Boolean))].sort(), st.cp);
+  }
+  async function load() {
+    if (!C.length) { st.loading = true; render(); }
+    try { C = await loadAll(); st.error = ''; await loadClients(); fillFilters(); }
+    catch (e) { console.error('[creatives] load failed:', e); st.error = errMsg(e); }
+    st.loading = false; render();
+  }
+
+  /* ------------------------------------------------------------------ UI helpers */
   const SS = { Approved: '', [W]: 'background:var(--soft);color:var(--or)', [CH]: 'am', Outdated: 'dn', Draft: 'g' };
-  const chip = (s) => { const v = SS[s]; return v === 'am' || v === 'dn' ? `<span class="chip whitespace-nowrap ${v}">${s}</span>` : `<span class="chip whitespace-nowrap" ${v === 'g' ? 'style="background:var(--hover);color:var(--mute)"' : v ? `style="${v}"` : ''}>${s}</span>`; };
+  const chip = (s) => { const v = SS[s]; return v === 'am' || v === 'dn' ? `<span class="chip whitespace-nowrap ${v}">${esc(s)}</span>` : `<span class="chip whitespace-nowrap" ${v === 'g' ? 'style="background:var(--hover);color:var(--mute)"' : v ? `style="${v}"` : ''}>${esc(s)}</span>`; };
   const waitTxt = (c) => (c.status === W ? (c.days ? `Waiting ${c.days} day${c.days > 1 ? 's' : ''}` : 'Submitted today') : '');
   const waitCls = (c) => (c.days >= 3 ? 'text-[var(--amb)] font-medium' : 'text-mute');
-  /* Creative previews: uploaded files show for real; sample creatives get ad-style artwork (image / carousel / video) */
-  const { esc } = PV;
-  const art = (c, i = 0) => PV.art(c, i);
+  const BG = 'background:linear-gradient(135deg,var(--soft),var(--hover))';
+  const imgTag = (m, c, big) => `<img data-src="${esc(imgPath(m, big))}" ${big && m.thumb ? `data-alt="${esc(m.thumb)}"` : !big ? `data-alt="${esc(inline(m.url))}"` : ''} alt="${esc(c.title)}" class="pv-media opacity-0 transition-opacity duration-200" ${big ? 'style="object-fit:contain"' : ''}>`;
+  /* The creative's real uploaded files. Only a creative with no file at all falls back to a generated placeholder. */
   const media = (c, big) => {
-    if (c.src) return c.kind === 'video' ? `<video class="pv-media" src="${c.src}#t=0.1" muted playsinline preload="metadata" ${big ? 'controls' : ''}></video>${big ? '' : PV.playBtn}` : `<img class="pv-media" src="${c.src}" alt="${esc(c.title)}">`;
-    if (c.format === 'Carousel') return `<div class="pv-strip">${[0, 1, 2].map((i) => `<div class="pv-slide">${art(c, i)}</div>`).join('')}</div><button type="button" class="pv-arr l" data-pv="-1" aria-label="Previous slide">${ic('chevron-left', '')}</button><button type="button" class="pv-arr r" data-pv="1" aria-label="Next slide">${ic('chevron-right', '')}</button><span class="pv-count">1/3</span>`;
-    if (c.format === 'Video') return `${art(c, 0)}${PV.playBtn}${PV.prog}<span class="pv-count">0:04</span>`;
-    return art(c, 0);
+    if (c.files.length) {
+      if (c.kind === 'video') return `<div class="absolute inset-0 grid place-items-center text-white" style="background:linear-gradient(135deg,#1f2937,#0b1220)"><div class="grid max-w-full place-items-center gap-2 px-4 text-center">${big ? `<button type="button" data-act="playvideo" data-id="${esc(c.id)}" aria-label="Play video" class="grid h-14 w-14 place-items-center rounded-full bg-card text-ink shadow-lg">${ic('play', 'h-6 w-6')}</button>` : `<span class="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-ink">${ic('play', 'h-5 w-5')}</span>`}<span class="max-w-full truncate text-xs opacity-80">${esc(c.files[0].name || 'Video')}</span></div></div>`;
+      if (c.format === 'Carousel' && c.files.length > 1) return `<div class="pv-strip">${c.files.map((m) => `<div class="pv-slide"><div class="absolute inset-0 grid place-items-center text-mute" style="${BG}">${ic('image', 'h-8 w-8')}</div>${imgTag(m, c, big)}</div>`).join('')}</div><button type="button" class="pv-arr l" data-pv="-1" aria-label="Previous slide">${ic('chevron-left', '')}</button><button type="button" class="pv-arr r" data-pv="1" aria-label="Next slide">${ic('chevron-right', '')}</button><span class="pv-count">1/${c.files.length}</span>`;
+      return `<div class="absolute inset-0 grid place-items-center text-mute" style="${BG}">${ic('image', 'h-8 w-8')}</div>${imgTag(c.files[0], c, big)}`;
+    }
+    return `${PV.art(c, 0)}<span class="pv-lb">${c.mediaCount ? 'File info not readable' : 'No file attached'}</span>`;
   };
-  const thumb = (c, o = {}) => `<div class="pv ${o.cls || 'aspect-[16/10]'} ${c.format === 'Video' || c.kind === 'video' ? 'pv-vid' : ''}">${media(c, o.big)}${o.mini ? '' : `<div class="pv-bs"><span class="pv-b">v${c.version}</span><span class="pv-b m">${c.kind === 'video' ? 'Video' : c.format}</span></div>`}</div>`;
-  const ib = (act, id, icon, label) => `<button class="ibtn" data-act="${act}" data-id="${id}" aria-label="${label}" title="${label}">${ic(icon, 'h-3.5 w-3.5')}</button>`;
-  const second = (c) => c.status === W ? ib('remind', c.id, 'bell-ring', 'Remind client') : c.status === CH || c.status === 'Outdated' ? ib('version', c.id, 'upload', 'Upload new version') : c.status === 'Draft' ? ib('submit', c.id, 'send', 'Submit for approval') : '';
+  const thumb = (c, o = {}) => `<div class="pv ${o.cls || 'aspect-[16/10]'}">${media(c, o.big)}${o.mini ? '' : `<div class="pv-bs"><span class="pv-b">v${c.version}</span><span class="pv-b m">${esc(c.format)}</span></div>`}</div>`;
+  const ib = (act, id, icon, label) => `<button type="button" class="ibtn" data-act="${act}" data-id="${esc(id)}" aria-label="${label}" title="${label}">${ic(icon, 'h-3.5 w-3.5')}</button>`;
+  const second = (c) => c.status === W ? ib('remind', c.id, 'bell-ring', 'Remind client') : c.status === CH || c.status === 'Outdated' ? ib('version', c.id, 'upload', 'Upload new version') : c.status === 'Draft' ? (c.files.length ? ib('submit', c.id, 'send', 'Submit for approval') : ib('version', c.id, 'upload', 'Add file and submit')) : '';
   const actions = (c) => ib('view', c.id, 'eye', 'View') + second(c);
-  const log = (c, text, who = 'John Doe', role = 'Team') => c.log.unshift([who, role, text, 'Just now']);
+  const msgBox = (icon, head, sub, btn) => `<div class="grid place-items-center gap-2 px-4 py-12 text-center"><div class="ico">${ic(icon)}</div><b>${head}</b><span class="text-xs text-mute">${sub}</span>${btn || ''}</div>`;
 
-  const st = { tab: 'All', q: '', c: '', f: '', d: '', cp: '', so: 'new', page: 1, view: 'cards', narrow: false };
-  const base = () => { const q = st.q.trim().toLowerCase(); return C.filter((c) => (!q || [c.title, c.client, c.campaign].some((x) => x.toLowerCase().includes(q))) && (!st.c || c.client === st.c) && (!st.f || c.format === st.f) && (!st.d || c.designer === st.d) && (!st.cp || (st.cp === '-' ? !c.campaign : c.campaign === st.cp))); };
+  const base = () => {
+    const q = st.q.trim().toLowerCase();
+    return C.filter((c) => (!q || [c.title, c.client, c.campaign].some((x) => String(x).toLowerCase().includes(q))) && (!st.c || c.client === st.c) && (!st.f || c.format === st.f) && (!st.cp || (st.cp === '-' ? !c.campaign : c.campaign === st.cp)));
+  };
   function filtered() {
-    const by = { new: (a, b) => b.id - a.id, wait: (a, b) => (b.status === W) - (a.status === W) || b.days - a.days, name: (a, b) => a.title.localeCompare(b.title), client: (a, b) => a.client.localeCompare(b.client) };
+    const by = { new: (a, b) => (+b.id || 0) - (+a.id || 0), wait: (a, b) => (b.status === W) - (a.status === W) || b.days - a.days, name: (a, b) => a.title.localeCompare(b.title), client: (a, b) => a.client.localeCompare(b.client) };
     return base().filter((c) => st.tab === 'All' || c.status === st.tab).sort(by[st.so]);
   }
   const count = (s) => C.filter((c) => c.status === s).length;
 
   function summary() {
-    const K = [['image', 'Total creatives', C.length], ['clock', 'Waiting for approval', count(W)], ['message-square-warning', 'Changes requested', count(CH)], ['file-warning', 'Outdated', count('Outdated')], ['circle-check', 'Approved', count('Approved')]];
-    $('#kpis').style.gridTemplateColumns = `repeat(${K.length},minmax(0,1fr))`;
-    $('#kpis').innerHTML = K.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
+    const K2 = [['image', 'Total creatives', C.length], ['clock', 'Waiting for approval', count(W)], ['message-square-warning', 'Changes requested', count(CH)], ['file-warning', 'Outdated', count('Outdated')], ['circle-check', 'Approved', count('Approved')]];
+    $('#kpis').style.gridTemplateColumns = `repeat(${K2.length},minmax(0,1fr))`;
+    $('#kpis').innerHTML = K2.map(([i, l, v]) => `<div class="card"><div class="kc-t"><div class="ico">${ic(i)}</div><div class="min-w-0"><div class="ttl" title="${l}">${l}</div><div class="kc-v">${v}</div></div></div></div>`).join('');
     const o = count('Outdated');
-    $('#alert').innerHTML = o ? `<div class="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--redbg)] px-3 py-2.5 text-[13px] text-[var(--red)]"><span class="shrink-0">${ic('alert-triangle')}</span><span class="min-w-0 flex-1"><b>${o} creative${o > 1 ? 's' : ''} may be outdated</b> because a price or offer changed. Upload a revised version and get it approved again.</span><button class="btn-o shrink-0 bg-card" data-tab="Outdated">Show outdated</button></div>` : '';
+    $('#alert').innerHTML = o ? `<div class="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--redbg)] px-3 py-2.5 text-[13px] text-[var(--red)]"><span class="shrink-0">${ic('alert-triangle')}</span><span class="min-w-0 flex-1"><b>${o} creative${o > 1 ? 's' : ''} may be outdated</b> because a price or offer changed. Upload a revised version and get it approved again.</span><button type="button" class="btn-o shrink-0 bg-card" data-tab="Outdated">Show outdated</button></div>` : '';
     const b = base();
     $('#fst').innerHTML = TABS.map((t) => `<option value="${t}" ${st.tab === t ? 'selected' : ''}>${t === 'All' ? 'All status' : t} (${t === 'All' ? b.length : b.filter((c) => c.status === t).length})</option>`).join('');
-    $('#fclr').classList.toggle('hidden', !(st.q || st.tab !== 'All' || st.c || st.f || st.d || st.cp));
+    $('#fclr').classList.toggle('hidden', !(st.q || st.tab !== 'All' || st.c || st.f || st.cp));
   }
 
   function render() {
@@ -238,109 +385,202 @@
     $('#vt').classList.toggle('hidden', st.narrow);
     document.querySelectorAll('#vt button').forEach((b) => { const on = b.dataset.v === (cards ? 'cards' : 'table'); b.classList.toggle('bg-card', on); b.classList.toggle('shadow-sm', on); b.classList.toggle('text-mute', !on); });
 
-    if (!sl.length) {
-      $('#list').innerHTML = `<div class="grid place-items-center gap-2 px-4 py-12 text-center"><div class="ico">${ic('search-x')}</div><b>No creatives found</b><span class="text-xs text-mute">Change the filters or upload a new creative.</span><button class="btn-o" data-act="clear">Clear filters</button></div>`;
+    if (st.loading) {
+      $('#list').innerHTML = msgBox('loader', 'Loading creatives…', 'Please wait');
+    } else if (st.error) {
+      $('#list').innerHTML = msgBox('wifi-off', 'Could not load creatives', esc(st.error), '<button type="button" class="btn-o" data-act="retry">Retry</button>');
+    } else if (!sl.length) {
+      $('#list').innerHTML = C.length
+        ? msgBox('search-x', 'No creatives found', 'Change the filters or upload a new creative.', '<button type="button" class="btn-o" data-act="clear">Clear filters</button>')
+        : msgBox('image', 'No creatives yet', 'Upload your first creative to get started.');
     } else if (cards) {
       $('#list').innerHTML = `<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-3 p-3">${sl.map((c) => `
         <div class="min-w-0 overflow-hidden rounded-xl border border-line">
           ${thumb(c)}
-          <div class="p-3"><div class="flex min-w-0 items-start justify-between gap-2"><div class="min-w-0"><b class="block truncate text-[13px]">${c.title}</b><span class="block truncate text-xs text-mute">${c.client}</span></div></div>
+          <div class="p-3"><div class="flex min-w-0 items-start justify-between gap-2"><div class="min-w-0"><b class="block truncate text-[13px]">${esc(c.title)}</b><span class="block truncate text-xs text-mute">${esc(c.client)}</span></div></div>
             <div class="mt-2 flex flex-wrap items-center gap-1.5">${chip(c.status)}${waitTxt(c) ? `<span class="text-[11px] ${waitCls(c)}">${waitTxt(c)}</span>` : ''}</div>
-            <p class="mt-2 line-clamp-2 min-h-[2rem] break-words text-xs text-mute">${c.reason || c.offer || c.caption}</p>
-            <div class="mt-3 flex items-center justify-between gap-2"><span class="min-w-0 truncate text-[11px] text-mute">${c.campaign || 'Not linked to a campaign'}</span><div class="flex shrink-0 gap-1.5">${actions(c)}</div></div></div>
+            <p class="mt-2 line-clamp-2 min-h-[2rem] break-words text-xs text-mute">${esc(c.reason || c.offer || c.caption)}</p>
+            <div class="mt-3 flex items-center justify-between gap-2"><span class="min-w-0 truncate text-[11px] text-mute">${esc(c.campaign || 'Not linked to a campaign')}</span><div class="flex shrink-0 gap-1.5">${actions(c)}</div></div></div>
         </div>`).join('')}</div>`;
     } else {
       $('#list').innerHTML = `<div class="overflow-x-auto"><table class="w-full min-w-[820px] text-[13px]"><thead><tr class="text-left text-xs text-mute"><th class="py-2 pl-3 pr-2 font-medium">Creative</th><th class="px-2 font-medium">Format</th><th class="px-2 font-medium">Version</th><th class="px-2 font-medium">Campaign</th><th class="px-2 font-medium">Waiting</th><th class="px-2 font-medium">Status</th><th class="py-2 pl-2 pr-3 text-right font-medium">Actions</th></tr></thead><tbody>${sl.map((c) => `
         <tr class="border-t border-line hover:bg-hov/50">
-          <td class="max-w-[290px] py-2 pl-3 pr-2"><div class="flex min-w-0 items-center gap-2.5">${thumb(c, { cls: 'pv-mini aspect-[16/10]', mini: true })}<div class="min-w-0"><b class="block truncate">${c.title}</b><span class="block truncate text-xs text-mute">${c.client}</span></div></div></td>
-          <td class="px-2">${c.format}</td><td class="px-2">v${c.version}</td><td class="max-w-[170px] truncate px-2">${c.campaign || '-'}</td>
+          <td class="max-w-[290px] py-2 pl-3 pr-2"><div class="flex min-w-0 items-center gap-2.5">${thumb(c, { cls: 'pv-mini aspect-[16/10]', mini: true })}<div class="min-w-0"><b class="block truncate">${esc(c.title)}</b><span class="block truncate text-xs text-mute">${esc(c.client)}</span></div></div></td>
+          <td class="px-2">${esc(c.format)}</td><td class="px-2">v${c.version}</td><td class="max-w-[170px] truncate px-2">${esc(c.campaign || '-')}</td>
           <td class="whitespace-nowrap px-2 text-xs ${waitCls(c)}">${waitTxt(c) || '-'}</td><td class="px-2">${chip(c.status)}</td>
           <td class="py-2 pl-2 pr-3"><div class="flex justify-end gap-1.5">${actions(c)}</div></td></tr>`).join('')}</tbody></table></div>`;
     }
     const from = rows.length ? (st.page - 1) * PAGE + 1 : 0;
-    $('#pager').innerHTML = `<span>Showing ${from}–${Math.min(st.page * PAGE, rows.length)} of ${rows.length} creatives</span><div class="flex items-center gap-2"><button class="ibtn disabled:opacity-40" data-act="prev" aria-label="Previous page" ${st.page <= 1 ? 'disabled' : ''}>${ic('chevron-left', 'h-3.5 w-3.5')}</button><span>Page ${st.page} of ${pages}</span><button class="ibtn disabled:opacity-40" data-act="next" aria-label="Next page" ${st.page >= pages ? 'disabled' : ''}>${ic('chevron-right', 'h-3.5 w-3.5')}</button></div>`;
+    $('#pager').innerHTML = `<span>Showing ${from}–${Math.min(st.page * PAGE, rows.length)} of ${rows.length} creatives</span><div class="flex items-center gap-2"><button type="button" class="ibtn disabled:opacity-40" data-act="prev" aria-label="Previous page" ${st.page <= 1 ? 'disabled' : ''}>${ic('chevron-left', 'h-3.5 w-3.5')}</button><span>Page ${st.page} of ${pages}</span><button type="button" class="ibtn disabled:opacity-40" data-act="next" aria-label="Next page" ${st.page >= pages ? 'disabled' : ''}>${ic('chevron-right', 'h-3.5 w-3.5')}</button></div>`;
     A.icons();
+    hydrate($('#list'));
   }
 
-  /* Creative details: centered overlay */
+  /* ------------------------------------------------------------------ details popup */
   function closeDetail() { const d = $('#detail'); if (d) d.remove(); document.body.classList.remove('overflow-hidden'); }
-  function detail(id) {
+  function detail(id, loading) {
     const c = find(id); if (!c) return;
     closeDetail();
     const row = (l, v) => `<div class="grid grid-cols-[92px_minmax(0,1fr)] gap-2 py-1.5 text-[13px]"><span class="text-mute">${l}</span><span class="min-w-0 break-words font-medium">${v}</span></div>`;
-    const note = c.status === 'Outdated' ? `<div class="rounded-lg bg-[var(--redbg)] p-3 text-[13px] text-[var(--red)]"><b class="flex items-center gap-1.5">${ic('file-warning')}Outdated</b><p class="mt-1">${c.reason}</p></div>`
-      : c.status === 'Approved' ? `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--grnbg)] p-3 text-[13px] font-semibold text-[var(--grn)]">${ic('circle-check')}Approved by ${c.approvedBy || 'client'}</div>`
+    const note = c.status === 'Outdated' ? `<div class="rounded-lg bg-[var(--redbg)] p-3 text-[13px] text-[var(--red)]"><b class="flex items-center gap-1.5">${ic('file-warning')}Outdated</b><p class="mt-1">${esc(c.reason || 'A price or offer changed after approval.')}</p></div>`
+      : c.status === 'Approved' ? `<div class="flex items-center gap-1.5 rounded-lg bg-[var(--grnbg)] p-3 text-[13px] font-semibold text-[var(--grn)]">${ic('circle-check')}Approved by ${esc(c.approvedBy || 'client')}</div>`
       : c.status === CH ? `<div class="rounded-lg bg-[var(--ambbg)] p-3 text-[13px] text-[var(--amb)]"><b class="flex items-center gap-1.5">${ic('message-square-warning')}Client asked for changes</b><p class="mt-1">Upload a new version to send it back for approval.</p></div>` : '';
-    const B = (act, label, icon, p) => `<button class="${p ? 'btn-p' : 'btn-o'}" data-act="${act}" data-id="${c.id}">${ic(icon, 'h-3.5 w-3.5')}${label}</button>`;
-    const btns = c.status === 'Draft' ? [B('submit', 'Submit for approval', 'send', 1)] : c.status === W ? [B('decision', 'Record client decision', 'circle-check', 1), B('remind', 'Remind client', 'bell-ring')] : c.status === 'Approved' ? [B('version', 'Upload new version', 'upload', 1)] : [B('version', c.status === 'Outdated' ? 'Upload revised version' : 'Upload new version', 'upload', 1)];
+    const B = (act, label, icon, p) => `<button type="button" class="${p ? 'btn-p' : 'btn-o'}" data-act="${act}" data-id="${esc(c.id)}">${ic(icon, 'h-3.5 w-3.5')}${label}</button>`;
+    const btns = c.status === 'Draft' ? [c.files.length ? B('submit', 'Submit for approval', 'send', 1) : B('version', 'Add file and submit', 'upload', 1)] : c.status === W ? [B('decision', 'Record client decision', 'circle-check', 1), B('remind', 'Remind client', 'bell-ring')] : c.status === 'Approved' ? [B('version', 'Upload new version', 'upload', 1)] : [B('version', c.status === 'Outdated' ? 'Upload revised version' : 'Upload new version', 'upload', 1)];
     btns.push(B('edit', 'Edit details', 'pencil'), B('comment', 'Add comment', 'message-square-plus'));
+    const versions = c.versions.length ? c.versions : [[c.version, 'Latest version']];
     const el = document.createElement('div');
-    el.id = 'detail'; el.className = 'ov';
+    el.id = 'detail'; el.dataset.cid = c.id; el.className = 'ov';
     el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Creative details" class="ov-box">
-      <div class="ov-h"><div class="min-w-0 flex-1"><h2>${c.title}</h2><span class="block truncate text-xs text-mute">${c.client}${waitTxt(c) ? ', ' + waitTxt(c).toLowerCase() : ''}</span></div>${chip(c.status)}<button data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
+      <div class="ov-h"><div class="min-w-0 flex-1"><h2>${esc(c.title)}</h2><span class="block truncate text-xs text-mute">${esc(c.client)}${waitTxt(c) ? ', ' + waitTxt(c).toLowerCase() : ''}</span></div>${chip(c.status)}<button type="button" data-close aria-label="Close" class="ov-x">${ic('x', 'h-4 w-4')}</button></div>
       <div class="ov-b space-y-4">
-        <div class="overflow-hidden rounded-xl border border-line">${thumb(c, { cls: 'aspect-[16/10]', big: true })}</div>
+        <div id="dpv" class="overflow-hidden rounded-xl border border-line">${thumb(c, { cls: 'aspect-[16/10]', big: true })}</div>
         ${note}
-        <div class="divide-y divide-line">${row('Campaign', c.campaign || 'Not linked')}${row('Format', c.format + ', v' + c.version)}${row('Offer', c.offer || 'No offer')}${row('Caption', c.caption)}${row('Link', `<span class="break-all">${c.link}</span>`)}${row('Designer', c.designer)}</div>
-        <div><h3 class="mb-2 text-xs font-semibold text-mute">Versions</h3><div class="space-y-1.5">${c.versions.map(([v, n], i) => `<div class="flex min-w-0 items-center gap-2 text-[13px]"><b class="w-8 shrink-0">v${v}</b><span class="min-w-0 flex-1 truncate text-mute">${n}</span>${i ? '<span class="chip" style="background:var(--hover);color:var(--mute)">Replaced</span>' : chip(c.status)}</div>`).join('')}</div></div>
-        <div><h3 class="mb-2 text-xs font-semibold text-mute">Comments and activity</h3><div class="space-y-2.5">${c.log.map(([who, role, text, when]) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full ${role === 'Client' ? 'bg-brand' : role === 'System' ? 'bg-[var(--red)]' : 'bg-[var(--gry)]'}"></span><div class="min-w-0"><div class="break-words">${text}</div><div class="text-xs text-mute">${who}${role === 'Client' ? ' (client)' : ''}, ${when}</div></div></div>`).join('')}</div></div>
+        <div class="divide-y divide-line">${row('Campaign', esc(c.campaign || 'Not linked'))}${c.product ? row('Product', esc(c.product)) : ''}${row('Format', esc(c.format) + ', v' + c.version)}${row('Offer', esc(c.offer || 'No offer'))}${row('Caption', esc(c.caption || '-'))}${row('Link', `<span class="break-all">${esc(c.link || '-')}</span>`)}</div>
+        <div><h3 class="mb-2 text-xs font-semibold text-mute">Versions</h3><div class="space-y-1.5">${versions.map(([v, n], i) => `<div class="flex min-w-0 items-center gap-2 text-[13px]"><b class="w-8 shrink-0">v${v}</b><span class="min-w-0 flex-1 truncate text-mute">${esc(n)}</span>${i ? '<span class="chip" style="background:var(--hover);color:var(--mute)">Replaced</span>' : chip(c.status)}</div>`).join('')}</div></div>
+        <div><h3 class="mb-2 text-xs font-semibold text-mute">Comments and activity</h3><div class="space-y-2.5">${loading ? '<p class="text-[13px] text-mute">Loading activity…</p>' : c.log.length ? c.log.map((l) => `<div class="flex gap-2.5 text-[13px]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full ${l.role === 'Client' ? 'bg-brand' : l.role === 'System' ? 'bg-[var(--red)]' : 'bg-[var(--gry)]'}"></span><div class="min-w-0"><div class="break-words">${esc(l.text)}</div><div class="text-xs text-mute">${esc(l.who)}${l.role === 'Client' ? ' (client)' : ''}${ago(l.at) ? ', ' + ago(l.at) : ''}</div></div></div>`).join('') : '<p class="text-[13px] text-mute">No activity recorded yet.</p>'}</div></div>
       </div>
       <div class="ov-ft start">${btns.join('')}</div></div>`;
     el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-close]')) closeDetail(); });
-    document.body.append(el); document.body.classList.add('overflow-hidden'); A.icons();
+    document.body.append(el); document.body.classList.add('overflow-hidden'); A.icons(); hydrate(el);
   }
-  const refresh = (id) => { render(); if ($('#detail')) detail(id); };
+  /* Opens the popup instantly with list data, then loads versions and history from the server */
+  async function openDetail(id) {
+    const c = find(id); if (!c) return;
+    detail(id, true);
+    try {
+      const [d, h] = await Promise.all([K.get('/creatives/' + id), K.get(`/creatives/${id}/history`).catch((e) => { console.warn('[creatives] history load failed:', e.status, e.message); return []; })]);
+      const n = normDetail(d);
+      const log = listOf(h).map(normLog).filter((l) => l.text);
+      log.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
+      Object.assign(c, n, { files: n.files.length ? n.files : c.files, kind: n.files.length ? n.kind : c.kind, id: n.id ?? c.id, client: n.client || c.client, clientId: n.clientId ?? c.clientId, log });
+      const o = $('#detail'); if (o && String(o.dataset.cid) === String(id)) detail(id);
+      render();
+    } catch (e) { console.warn('[creatives] detail load failed:', e.status, e.message); A.toast(errMsg(e)); const o = $('#detail'); if (o) detail(id); }
+  }
+  async function refresh(id) { await load(); if ($('#detail') && id != null) await openDetail(id); }
+  async function playVideo(c) {
+    busy('Loading video…');
+    try {
+      const u = await blobUrl(inline(c.files[0].url)), box = $('#dpv');
+      if (box) box.innerHTML = `<video controls autoplay playsinline src="${u}" class="aspect-[16/10] w-full bg-black"></video>`;
+    } finally { busy(''); }
+  }
 
-  /* Actions */
-  document.addEventListener('click', (e) => {
+  /* ------------------------------------------------------------------ actions */
+  async function run(c, path, okMsg, body) {
+    try { await K.post(`/creatives/${c.id}/${path}`, body); A.toast(okMsg); await refresh(c.id); }
+    catch (e) { console.warn('[creatives] ' + path + ' failed:', e.status, e.code, e.message); A.toast(errMsg(e)); }
+  }
+  /* Capture phase so another script's stopPropagation() cannot swallow these clicks */
+  function onClick(e) {
     const pa = e.target.closest('[data-pv]'); if (pa) { const sp = pa.closest('.pv').querySelector('.pv-strip'); sp.scrollBy({ left: sp.clientWidth * +pa.dataset.pv, behavior: 'smooth' }); return; }
     const t = e.target.closest('[data-tab]'); if (t) { st.tab = t.dataset.tab; st.page = 1; render(); return; }
-    const b = e.target.closest('[data-act]'); if (!b) return;
+    const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+    if (!b.closest('#list, #pager, #fclr, #detail')) return;          // ignore data-act buttons of other popups
     const a = b.dataset.act, c = find(b.dataset.id);
-    if (a === 'view') detail(c.id);
-    else if (a === 'edit') A.openForm('creativeEdit', c);
-    else if (a === 'remind') A.openForm('remind', { id: c.id, client: c.client });
-    else if (a === 'version') A.openForm('version', { id: c.id, creative: c.title });
-    else if (a === 'comment') A.openForm('comment', { id: c.id, creative: c.title });
-    else if (a === 'decision') A.openForm('decision', { id: c.id, creative: c.title, by: CONTACT[c.client] || '' });
-    else if (a === 'submit') { c.status = W; c.days = 0; log(c, 'Submitted v' + c.version + ' for client approval'); A.toast(c.title + ' sent for approval'); refresh(c.id); }
-    else if (a === 'prev') { st.page--; render(); } else if (a === 'next') { st.page++; render(); }
-    else if (a === 'clear') { Object.assign(st, { tab: 'All', q: '', c: '', f: '', d: '', cp: '', page: 1 }); $('#q').value = ''; ['#fc', '#ff', '#fd', '#fcp'].forEach((id) => { $(id).value = ''; }); render(); }
-  });
-  document.addEventListener('scroll', (e) => { const sp = e.target; if (sp.classList && sp.classList.contains('pv-strip')) sp.parentElement.querySelector('.pv-count').textContent = (Math.round(sp.scrollLeft / sp.clientWidth) + 1) + '/3'; }, true);
+    if (!c && !['retry', 'prev', 'next', 'clear'].includes(a)) { A.toast('Creative not found. Please refresh the page.'); return; }
+    try {
+      if (a === 'view') openDetail(c.id);
+      else if (a === 'edit') A.openForm('creativeEdit', c);
+      else if (a === 'remind') A.openForm('remind', { id: c.id, client: c.client });
+      else if (a === 'version') A.openForm('version', { id: c.id, creative: c.title });
+      else if (a === 'comment') A.openForm('comment', { id: c.id, creative: c.title });
+      else if (a === 'decision') A.openForm('decision', { id: c.id, creative: c.title });
+      else if (a === 'submit') run(c, 'submit', c.title + ' sent for approval');
+      else if (a === 'playvideo') playVideo(c).catch((err) => A.toast(errMsg(err)));
+      else if (a === 'retry') load();
+      else if (a === 'prev') { st.page = Math.max(1, st.page - 1); render(); }
+      else if (a === 'next') { st.page++; render(); }
+      else if (a === 'clear') { Object.assign(st, { tab: 'All', q: '', c: '', f: '', cp: '', page: 1 }); $('#q').value = ''; ['#fc', '#ff', '#fcp'].forEach((id) => { $(id).value = ''; }); render(); }
+    } catch (err) { console.error('[creatives] action "' + a + '" crashed:', err); A.toast('Action failed: ' + (err.message || err)); }
+  }
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('scroll', (e) => { const sp = e.target; if (sp.classList && sp.classList.contains('pv-strip')) sp.parentElement.querySelector('.pv-count').textContent = (Math.round(sp.scrollLeft / sp.clientWidth) + 1) + '/' + sp.children.length; }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) closeDetail(); });
   const bind = (id, key, ev = 'change') => $(id).addEventListener(ev, (e) => { st[key] = e.target.value; st.page = 1; render(); });
-  bind('#q', 'q', 'input'); bind('#fst', 'tab'); bind('#fc', 'c'); bind('#ff', 'f'); bind('#fd', 'd'); bind('#fcp', 'cp'); bind('#so', 'so');
+  bind('#q', 'q', 'input'); bind('#fst', 'tab'); bind('#fc', 'c'); bind('#ff', 'f'); bind('#fcp', 'cp'); bind('#so', 'so');
   $('#vt').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.view = b.dataset.v; render(); } };
 
-  /* Overlay forms */
-  document.addEventListener('form:saved', ({ detail: { key, data, vals } }) => {
-    const c = vals && vals.id ? find(vals.id) : null;
+  /* ------------------------------------------------------------------ files: upload to the Media library, then use the ids */
+  const isImg = (f) => /^image\//.test(f.type), isVid = (f) => /^video\//.test(f.type);
+  /* Image / Video need exactly 1 file of that type. Carousel needs 2 to 10 images. */
+  function checkFiles(format, files) {
+    if (format === 'CAROUSEL') { if (files.length < 2 || files.length > 10) return 'A carousel needs 2 to 10 images'; if (!files.every(isImg)) return 'A carousel can only have images'; }
+    else if (format === 'VIDEO') { if (files.length !== 1 || !isVid(files[0])) return 'Choose exactly 1 video file'; }
+    else if (files.length !== 1 || !isImg(files[0])) return 'Choose exactly 1 image file';
+    return '';
+  }
+  async function uploadMedia(clientId, files) {
+    const fd = new FormData();
+    files.forEach((f) => fd.append('files', f, f.name));
+    const res = await authFetch(`/clients/${clientId}/media`, { method: 'POST', body: fd });
+    let body = null; try { body = await res.json(); } catch (e) { /* empty */ }
+    if (!res.ok || (body && body.status === 'ERROR')) { const e = new Error((body && body.message) || 'File upload failed (' + res.status + ')'); e.status = res.status; throw e; }
+    const ids = ((body && body.data) || []).map((m) => m.id).filter((x) => x != null);
+    if (ids.length !== files.length) throw new Error('The server did not return an id for every uploaded file');
+    return ids;
+  }
+  const filesOf = (d) => (d.files || []).map((f) => f.file).filter(Boolean);
+
+  /* ------------------------------------------------------------------ overlay forms -> API */
+  const txt = (v) => String(v == null ? '' : v).trim();
+  async function handleForm(key, data, vals) {
+    const id = vals && vals.id, c = id != null ? find(id) : null;
     if (key === 'creative') {
-      const id = Math.max(0, ...C.map((x) => x.id)) + 1;
-      const up = fileInfo(data.file); C.unshift(Object.assign(mk(id, data.title, data.client, up.kind === 'video' ? 'Video' : data.format, 1, '', W, 0, { offer: data.offer, caption: data.caption || undefined, link: data.link || undefined, log: [['John Doe', 'Team', 'Uploaded v1 (' + (data.file && data.file.name ? data.file.name : 'file') + ') and submitted for approval', 'Just now']] }), up));
+      const clientId = Number(clientIds[data.client]);
+      if (!clientId) throw new Error('Please select a valid client');
+      const format = fmtEnum(data.format), files = filesOf(data), bad = checkFiles(format, files);
+      if (bad) throw new Error(bad);
+      let mediaFileIds;
+      try {
+        busy('Uploading ' + (files.length === 1 ? 'file…' : files.length + ' files…'));
+        mediaFileIds = await uploadMedia(clientId, files);
+        busy('Creating creative…');
+        const body = { clientId, title: txt(data.title), format, mediaFileIds, submit: true };
+        ['offer', 'caption', 'link'].forEach((k) => { if (txt(data[k])) body[k] = txt(data[k]); });
+        await K.post('/creatives', body);
+      } finally { busy(''); }
       Object.assign(st, { tab: 'All', so: 'new', page: 1 }); $('#so').value = 'new';
-    } else if (key === 'creativeEdit' && c) {
-      const re = c.status === 'Approved' && (data.offer !== c.offer || data.caption !== c.caption || data.link !== c.link);
-      Object.assign(c, { title: data.title, format: data.format, offer: data.offer, caption: data.caption, link: data.link });
-      if (re) { c.status = W; c.days = 0; log(c, 'Offer, caption or link changed after approval. Sent for re-approval.'); } else log(c, 'Details updated');
-    } else if (key === 'version' && c) {
-      c.version++; c.status = W; c.days = 0; c.reason = ''; c.approvedBy = '';
-      Object.assign(c, fileInfo(data.file));
-      c.versions[0][1] = 'Earlier version';
-      c.versions.unshift([c.version, data.note || 'Latest version']);
-      log(c, `Uploaded v${c.version}: ${data.note}`);
-    } else if (key === 'decision' && c) {
-      if (data.decision === 'Approved') { c.status = 'Approved'; c.days = 0; c.approvedBy = data.by + ', today'; log(c, 'Approved v' + c.version + (data.comment ? ': ' + data.comment : ''), data.by, 'Client'); }
-      else { c.status = CH; log(c, data.comment || 'Changes requested', data.by, 'Client'); }
-    } else if (key === 'comment' && c) { log(c, data.comment); }
-    else if (key === 'remind' && c) { log(c, 'Reminder sent to client'); }
+      A.toast('Creative created and sent for approval');
+      await load(); return;
+    }
+    if (id == null) return;
+    if (key === 'creativeEdit') {
+      await K.put('/creatives/' + id, { title: txt(data.title), productId: c ? c.productId ?? null : null, campaignId: c ? c.campaignId ?? null : null, offer: txt(data.offer), caption: txt(data.caption), link: txt(data.link) });
+      A.toast('Creative updated');
+    } else if (key === 'version') {
+      if (!c) throw new Error('Creative not found. Please refresh the page.');
+      const files = filesOf(data), bad = checkFiles(fmtEnum(c.format), files);
+      if (bad) throw new Error(bad);
+      try {
+        busy('Uploading ' + (files.length === 1 ? 'file…' : files.length + ' files…'));
+        const mediaFileIds = await uploadMedia(c.clientId, files);
+        busy('Saving new version…');
+        await K.post(`/creatives/${id}/versions`, { note: txt(data.note), mediaFileIds });
+      } finally { busy(''); }
+      A.toast('New version sent for approval');
+    } else if (key === 'decision') {
+      const body = { comment: txt(data.comment) || null, decidedByName: txt(data.by) || null };
+      if (data.decision === 'Approved') { await K.post(`/creatives/${id}/approve`, body); A.toast('Creative approved'); }
+      else { if (!body.comment) throw new Error('Please write what the client wants changed'); await K.post(`/creatives/${id}/request-changes`, body); A.toast('Changes requested'); }
+    } else if (key === 'comment') { await K.post(`/creatives/${id}/comments`, { text: txt(data.comment) }); A.toast('Comment added'); }
+    else if (key === 'remind') { await K.post(`/creatives/${id}/remind`); A.toast('Reminder sent'); }
     else return;
-    refresh(vals && vals.id);
+    await refresh(id);
+  }
+  document.addEventListener('form:saved', ({ detail: { key, data, vals } }) => {
+    if (!['creative', 'creativeEdit', 'version', 'decision', 'comment', 'remind'].includes(key)) return;
+    handleForm(key, data, vals).catch((e) => {
+      console.error('[creatives] form failed:', key, e.status, e.message, e);
+      A.toast(errMsg(e));
+      if (key !== 'remind') A.openForm(key, Object.assign({}, vals, data));   // give the form back with what was typed (files must be chosen again)
+    });
   });
 
   const cq = document.querySelector('.cq');
   new ResizeObserver(() => { const n = cq.clientWidth < 720; if (n !== st.narrow) { st.narrow = n; render(); } }).observe(cq);
   st.narrow = cq.clientWidth < 720;
   render();
+  load();
 })();

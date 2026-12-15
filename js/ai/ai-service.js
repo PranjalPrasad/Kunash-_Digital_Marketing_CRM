@@ -2,11 +2,11 @@
    Usage:  const answer = await AdDesk.ai.ask({ module:'campaigns', question, data, focus, history });
 
    ---- Backend contract (for when the backend is built) ----
-   POST {API_BASE_URL}{ENDPOINTS[module]}
+   POST /api{ENDPOINTS[module]}   (with Authorization: Bearer <token>, added by js/api.js)
    Request : { question: string, today: 'yyyy-MM-dd', data: { campaigns: [...] }, focus: { id } | null,
                history: [{ role: 'user' | 'ai', text: string }] }
-   Success : 200 { status: 'SUCCESS', answer: string }     (answer is markdown: bold, bullets, tables)
-   Failure : 4xx/5xx { status: 'ERROR', message: string }
+   Success : 200 { status: 'SUCCESS', data: { answer: string, ... }, message }   (answer is markdown: bold, bullets, tables)
+   Failure : 4xx/5xx { status: 'ERROR', message: string, code: string }
    Later, when the backend reads the database itself, `data` can be dropped and `focus` kept. */
 (function () {
   const A = window.AdDesk, cfg = window.AI_CONFIG;
@@ -36,26 +36,17 @@
     ].join('\n');
   }
 
+  /* Backend answer: { status:'SUCCESS', data:{ answer, mode, ... }, message }. K.request already returns `data`.
+     Login token, token refresh, base URL and error messages are handled by js/api.js. */
   async function live(req) {
-    const url = cfg.API_BASE_URL + (cfg.ENDPOINTS[req.module] || '');
+    const K = window.KunashApi;
     const body = cfg.PAYLOAD === 'structured'
       ? { question: req.question, today: req.data.today, data: req.data, focus: req.focus || null, history: (req.history || []).slice(-cfg.HISTORY_TURNS) }
       : { question: buildPrompt(req) };
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), cfg.TIMEOUT_MS);
-    try {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(body) });
-      let out = null; try { out = await res.json(); } catch (e) { /* not json */ }
-      if (!res.ok) {
-        const msg = out && (out.message || out.error);
-        throw new Error(msg || (res.status === 400 ? 'The question is too long for the AI server. Ask the developer to raise the limit in GeminiTestRequest.' : `Server error (HTTP ${res.status})`));
-      }
-      if (!out || typeof out.answer !== 'string' || !out.answer.trim()) throw new Error('The AI returned an empty answer.');
-      return out.answer;
-    } catch (err) {
-      if (err.name === 'AbortError') throw new Error('The AI took too long to respond. Please try again.');
-      if (err instanceof TypeError) throw new Error('Could not reach the AI server. Is Spring Boot running on ' + cfg.API_BASE_URL + ' and is this page\'s address allowed in CORS?');
-      throw err;
-    } finally { clearTimeout(timer); }
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('The AI took too long to respond. Please try again.')), cfg.TIMEOUT_MS));
+    const out = await Promise.race([K.post(cfg.ENDPOINTS[req.module] || '', body), timeout]);
+    if (!out || typeof out.answer !== 'string' || !out.answer.trim()) throw new Error('The AI returned an empty answer.');
+    return out.answer;
   }
 
   async function demo(req) {

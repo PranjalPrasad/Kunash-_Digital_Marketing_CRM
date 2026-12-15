@@ -15,10 +15,10 @@
      GET    /form-links/{id}/status              -> {leads, lastLeadAt}
      GET    /log                                 -> [{t, src, msg, lv}]
      GET    /stats                               -> {leadsToday, forms, connections}
-   Login token (if your backend needs one) is read from localStorage 'adesk_token'. */
+   Login token and refresh are handled by js/api.js (load it before this file). */
 (function () {
   const A = window.AdDesk;
-  const CONFIG = { MODE: 'mock', BASE: '/api/integrations/meta' };
+  const CONFIG = { MODE: 'live', BASE: '/api/integrations/meta' };   /* 'mock' = no backend, data kept in this browser */
 
   /* ---------- tiny helpers ---------- */
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,14 +29,9 @@
   const nowLabel = () => new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
   /* ---------- LIVE mode ---------- */
-  async function http(method, path, body) {
-    const headers = { 'Content-Type': 'application/json' };
-    const tok = store.get('adesk_token', '');
-    if (tok) headers.Authorization = 'Bearer ' + tok;
-    const res = await fetch(CONFIG.BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
-    if (res.status === 401) { window.location.href = '/index.html'; throw new Error('Login required'); }
-    if (!res.ok) throw new Error('Server error ' + res.status);
-    return res.status === 204 ? null : res.json();
+  /* Goes through js/api.js: login token, token refresh, base URL, { status, data, message } unwrapping and real error messages. */
+  function http(method, path, body) {
+    return window.KunashApi.request(method, CONFIG.BASE + path, body);
   }
 
   /* ---------- MOCK mode ---------- */

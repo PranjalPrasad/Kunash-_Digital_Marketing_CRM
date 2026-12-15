@@ -26,9 +26,10 @@
   const FORMS = {
     client: { t: 'New client', ok: 'Create client', f: [['name', 'Business name', 'text', 0, 1, 1], ['contact', 'Contact person', 'text'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email', 0, 1], ['plan', 'Service package', 'select', ['Starter', 'Growth', 'Premium']], ['manager', 'Assign manager', 'select', P.manager], ['scope', 'Service scope', 'select', ['Full ad management', 'Ads + social posting', 'Social posting only']], ['website', 'Website', 'url', 0, 0, 1]] },
     campaign: { t: 'New campaign', ok: 'Save draft', f: [['client', 'Client', 'select', '$c', 1], ['name', 'Campaign name', 'text', 0, 1], ['platform', 'Platform', 'select', ['Meta', 'Google Ads', 'Meta + Google', 'WhatsApp', 'LinkedIn']], ['objective', 'Objective', 'select', ['Leads', 'Traffic', 'Sales', 'Awareness']], ['budget', 'Budget (₹)', 'number', 0, 1], ['start', 'Start date', 'date'], ['end', 'End date', 'date'], ['brief', 'Brief', 'textarea', 0, 0, 1]] },
-    creative: { t: 'Upload creative', ok: 'Submit for approval', f: [['client', 'Client', 'select', '$c', 1], ['title', 'Creative title', 'text', 0, 1], ['format', 'Format', 'select', ['Image', 'Carousel', 'Video']], ['offer', 'Offer', 'text'], ['file', 'Image or video', 'file', 0, 1, 1], ['caption', 'Caption', 'textarea', 0, 0, 1], ['link', 'Destination link', 'url', 0, 0, 1]] },
+    /* cfiles = one or many image/video files. Image and Video need exactly 1 file, Carousel needs 2 to 10 images (checked by creatives.js). */
+    creative: { t: 'Upload creative', ok: 'Submit for approval', f: [['client', 'Client', 'select', '$c', 1], ['title', 'Creative title', 'text', 0, 1], ['format', 'Format', 'select', ['Image', 'Carousel', 'Video']], ['offer', 'Offer', 'text'], ['cfiles', 'Image or video (carousel: 2 to 10 images)', 'file', 0, 1, 1], ['caption', 'Caption', 'textarea', 0, 0, 1], ['link', 'Destination link', 'url', 0, 0, 1]] },
     creativeEdit: { t: 'Edit creative details', ok: 'Save changes', f: [['title', 'Creative title', 'text', 0, 1, 1], ['format', 'Format', 'select', ['Image', 'Carousel', 'Video']], ['offer', 'Offer', 'text'], ['link', 'Destination link', 'url', 0, 0, 1], ['caption', 'Caption', 'textarea', 0, 0, 1]] },
-    version: { t: 'Upload new version', ok: 'Submit for approval', f: [['creative', 'Creative', 'text', 0, 0, 1, 1], ['file', 'New version file', 'file', 0, 1, 1], ['note', 'What changed', 'textarea', 0, 1, 1]] },
+    version: { t: 'Upload new version', ok: 'Submit for approval', f: [['creative', 'Creative', 'text', 0, 0, 1, 1], ['cfiles', 'New version file(s) (carousel: 2 to 10 images)', 'file', 0, 1, 1], ['note', 'What changed', 'textarea', 0, 1, 1]] },
     decision: { t: 'Record client decision', ok: 'Save decision', f: [['creative', 'Creative', 'text', 0, 0, 1, 1], ['decision', 'Decision', 'select', ['Approved', 'Changes requested'], 1], ['by', 'Decided by', 'text', 0, 1], ['comment', 'Client comment', 'textarea', 0, 0, 1]] },
     comment: { t: 'Add comment', ok: 'Post comment', f: [['creative', 'Creative', 'text', 0, 0, 1, 1], ['comment', 'Comment', 'textarea', 0, 1, 1]] },
     clientEdit: { t: 'Edit client', ok: 'Save changes', f: [['name', 'Business name', 'text', 0, 1, 1], ['contact', 'Contact person', 'text'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email', 0, 1], ['plan', 'Service package', 'select', ['Starter', 'Growth', 'Premium']], ['manager', 'Manager', 'select', P.manager], ['scope', 'Service scope', 'select', ['Full ad management', 'Ads + social posting', 'Social posting only']], ['status', 'Status', 'select', ['Active', 'Inactive']], ['website', 'Website', 'text']] },
@@ -92,7 +93,8 @@
     let c;
     if (t === 'select') c = `<select name="${n}" ${req} class="fld">${o.map((y) => `<option ${v[n] === y ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
     else if (t === 'textarea') c = `<textarea name="${n}" rows="3" ${req} ${ro ? 'readonly' : ''} class="fld">${v[n] || ''}</textarea>`;
-    else c = `<input name="${n}" type="${t}" ${req} ${ro ? 'readonly' : ''} ${n === 'files' ? 'multiple' : ''} ${n === 'file' ? 'accept="image/*,video/*"' : ''} ${t !== 'file' && v[n] != null ? `value="${String(v[n]).replace(/"/g, '&quot;')}"` : ''} class="fld">`;
+    /* files (Media library) and cfiles (creatives) accept many files. cfiles allows only images and videos. */
+    else c = `<input name="${n}" type="${t}" ${req} ${ro ? 'readonly' : ''} ${n === 'files' || n === 'cfiles' ? 'multiple' : ''} ${n === 'file' || n === 'cfiles' ? 'accept="image/*,video/*"' : ''} ${t !== 'file' && v[n] != null ? `value="${String(v[n]).replace(/"/g, '&quot;')}"` : ''} class="fld">`;
     return `<label class="ov-f ${full ? 'full' : ''}"><span class="ov-l">${l}${r ? ' <b>*</b>' : ''}</span>${c}</label>`;
   };
 
@@ -115,7 +117,8 @@
       const data = Object.fromEntries(new FormData(e.target));
       const fi = e.target.querySelector('input[type=file]');
       if (fi) data.files = [...fi.files].map((f) => ({ name: f.name, size: f.size, type: f.type, file: f }));
-      A.closeForm(); A.toast(d.t + ': saved (demo)');
+      /* The page that owns the form saves it and shows its own success or error message. */
+      A.closeForm();
       document.dispatchEvent(new CustomEvent('form:saved', { detail: { key, data, vals } }));
     });
     document.body.append(root);
